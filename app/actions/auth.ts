@@ -1,17 +1,30 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { headers, cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { checkLogin, createSession, sessionCookie } from "@/lib/auth";
+import { createSession, sessionCookie } from "@/lib/auth";
+import { sendInviteEmail } from "@/lib/mail";
+import {
+  acceptInvite,
+  checkLogin,
+  createInvite,
+  findUser,
+  rolesYouCanInvite,
+  type Role,
+} from "@/lib/users";
+
+async function setSession(email: string) {
+  const jar = await cookies();
+  jar.set(sessionCookie.name, await createSession(email), sessionCookie.options);
+}
 
 export async function login(formData: FormData) {
   const email = String(formData.get("email") ?? "");
   const password = String(formData.get("password") ?? "");
-  const ok = await checkLogin(email, password);
-  if (!ok) redirect("/login?error=1");
+  const user = await checkLogin(email, password);
+  if (!user) redirect("/login?error=1");
 
-  const jar = await cookies();
-  jar.set(sessionCookie.name, await createSession(email), sessionCookie.options);
+  await setSession(user.email);
   redirect("/app");
 }
 
@@ -19,4 +32,43 @@ export async function logout() {
   const jar = await cookies();
   jar.delete(sessionCookie.name);
   redirect("/");
+}
+
+export async function invite(formData: FormData) {
+  const jar = await cookies();
+  const { readSession } = await import("@/lib/auth");
+  const email = await readSession(jar.get(sessionCookie.name)?.value);
+  const actor = email ? await findUser(email) : null;
+  if (!actor) redirect("/login");
+
+  const allowed = rolesYouCanInvite(actor.role);
+  const role = String(formData.get("role") ?? "") as Role;
+  const inviteEmail = String(formData.get("email") ?? "");
+  if (!allowed.includes(role)) redirect("/app?error=role");
+
+  const result = await createInvite({
+    email: inviteEmail,
+    role,
+    invitedBy: actor.id,
+  });
+  if ("error" in result) redirect("/app?error=exists");
+
+  const headerStore = await headers();
+  const host = headerStore.get("x-forwarded-host") ?? headerStore.get("host");
+  const proto = headerStore.get("x-forwarded-proto") ?? "http";
+  const link = `${proto}://${host}/invite/${result.token}`;
+  await sendInviteEmail(inviteEmail, link);
+  redirect(`/app?invited=${result.token}`);
+}
+
+export async function join(formData: FormData) {
+  const token = String(formData.get("token") ?? "");
+  const password = String(formData.get("password") ?? "");
+  if (password.length < 8) redirect(`/invite/${token}?error=short`);
+
+  const user = await acceptInvite(token, password);
+  if (!user) redirect(`/invite/${token}?error=used`);
+
+  await setSession(user.email);
+  redirect("/app");
 }

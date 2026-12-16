@@ -49,7 +49,7 @@ lib/brief                    prompt + schema, when the job is built
 lib/db                       clients, briefs, brief_state
 ```
 
-`/` and `/login` are public. `/app` requires the session cookie. Cron stays behind `CRON_SECRET`.
+`/` and `/login` are public. `/app` requires a user in the database. Super admins and admins invite people from `/app`. An invite link is `/invite/[token]`. Cron stays behind `CRON_SECRET`. People are not stored in env vars.
 
 Secrets stay in `.env` locally and in Railway env in production. Do not commit `.env`.
 

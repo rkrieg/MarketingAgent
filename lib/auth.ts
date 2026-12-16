@@ -5,18 +5,6 @@ function secret() {
   return process.env.AUTH_SECRET?.trim() || process.env.CRON_SECRET?.trim() || "";
 }
 
-function accounts() {
-  return [
-    [process.env.LOGIN_EMAIL, process.env.LOGIN_PASSWORD],
-    [process.env.LOGIN_EMAIL_2, process.env.LOGIN_PASSWORD_2],
-  ].flatMap(([email, password]) => {
-    const normalized = email?.trim().toLowerCase();
-    const pass = password ?? "";
-    if (!normalized || !pass) return [];
-    return [{ email: normalized, password: pass }];
-  });
-}
-
 function toBase64Url(value: string) {
   const bytes = new TextEncoder().encode(value);
   let binary = "";
@@ -55,13 +43,6 @@ async function same(left: string, right: string) {
     mismatch |= a.charCodeAt(index) ^ b.charCodeAt(index);
   }
   return mismatch === 0;
-}
-
-export async function checkLogin(email: string, password: string) {
-  const normalized = email.trim().toLowerCase();
-  const match = accounts().find((account) => account.email === normalized);
-  if (!match) return false;
-  return same(password, match.password);
 }
 
 export async function createSession(email: string) {

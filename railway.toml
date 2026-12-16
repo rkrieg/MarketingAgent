@@ -1,5 +1,6 @@
 [build]
-builder = "NIXPACKS"
+builder = "RAILPACK"
+buildCommand = "npm run build"
 
 [deploy]
 startCommand = "npm run start"

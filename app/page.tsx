@@ -1,22 +1,19 @@
+import { Suspense } from "react";
 import { connection } from "next/server";
 import { envChecklist } from "@/lib/env";
 
-export default async function Home() {
+async function SetupStatus() {
   await connection();
   const items = envChecklist();
   const missing = items.filter((item) => !item.set).length;
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-6 py-12">
-      <header className="flex flex-col gap-2">
-        <p className="text-sm text-zinc-500">Maestro</p>
-        <h1 className="text-2xl font-semibold tracking-tight">The brain that runs the work.</h1>
-        <p className="text-zinc-600 dark:text-zinc-400">
-          {missing === 0
-            ? "Every key is set. Next step is the morning brief."
-            : `${missing} still empty. Paste them in .env, restart the dev server, and refresh.`}
-        </p>
-      </header>
+    <>
+      <p className="text-zinc-600 dark:text-zinc-400">
+        {missing === 0
+          ? "Every key is set. Next step is the morning brief."
+          : `${missing} still empty. Paste them in .env, restart the dev server, and refresh.`}
+      </p>
       <ul className="flex flex-col gap-2">
         {items.map((item) => (
           <li
@@ -33,6 +30,20 @@ export default async function Home() {
           </li>
         ))}
       </ul>
+    </>
+  );
+}
+
+export default function Home() {
+  return (
+    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-6 py-12">
+      <header className="flex flex-col gap-2">
+        <p className="text-sm text-zinc-500">Maestro</p>
+        <h1 className="text-2xl font-semibold tracking-tight">The brain that runs the work.</h1>
+      </header>
+      <Suspense fallback={<p className="text-zinc-500">Checking setup…</p>}>
+        <SetupStatus />
+      </Suspense>
     </main>
   );
 }

@@ -38,13 +38,18 @@ Follow the rules in `PLAN.md`. Output shape is `lib/brief/schema.ts`.
 ## Layout
 
 ```
-app/page.tsx                 setup checklist
+app/page.tsx                 public landing
+app/login/page.tsx           email and password
+app/app/page.tsx             signed-in home
 app/api/cron/brief/route.ts  morning job
+lib/auth.ts                  session cookie
 lib/periscope                sheet rows
 lib/meta                     read-only Graph calls
 lib/brief                    prompt + schema, when the job is built
 lib/db                       clients, briefs, brief_state
 ```
+
+`/` and `/login` are public. `/app` requires the session cookie. Cron stays behind `CRON_SECRET`.
 
 Secrets stay in `.env` locally and in Railway env in production. Do not commit `.env`.
 

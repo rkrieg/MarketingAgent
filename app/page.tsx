@@ -1,49 +1,52 @@
-import { Suspense } from "react";
-import { connection } from "next/server";
-import { envChecklist } from "@/lib/env";
+import Link from "next/link";
 
-async function SetupStatus() {
-  await connection();
-  const items = envChecklist();
-  const missing = items.filter((item) => !item.set).length;
-
-  return (
-    <>
-      <p className="text-zinc-600 dark:text-zinc-400">
-        {missing === 0
-          ? "Every key is set. Next step is the morning brief."
-          : `${missing} still empty. Paste them in .env, restart the dev server, and refresh.`}
-      </p>
-      <ul className="flex flex-col gap-2">
-        {items.map((item) => (
-          <li
-            key={item.key}
-            className="flex items-start justify-between gap-4 rounded-lg border border-zinc-200 px-4 py-3 dark:border-zinc-800"
-          >
-            <div>
-              <p className="font-mono text-sm">{item.key}</p>
-              <p className="text-sm text-zinc-500">{item.hint}</p>
-            </div>
-            <span className={item.set ? "text-sm text-emerald-600" : "text-sm text-amber-600"}>
-              {item.set ? "Set" : "Empty"}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
+const phases = [
+  { name: "Advisor", text: "Reads the account each morning and says what to change." },
+  { name: "Assistant", text: "Prepares the change. A person approves it before it goes live." },
+  { name: "Employee", text: "Acts inside the rules, then says what it did." },
+];
 
 export default function Home() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-6 py-12">
-      <header className="flex flex-col gap-2">
-        <p className="text-sm text-zinc-500">Maestro</p>
-        <h1 className="text-2xl font-semibold tracking-tight">The brain that runs the work.</h1>
+    <main className="mx-auto flex min-h-full w-full max-w-5xl flex-1 flex-col px-6 py-8">
+      <header className="flex items-center justify-between">
+        <p className="text-sm font-medium tracking-wide">Maestro</p>
+        <Link
+          href="/login"
+          className="rounded-full border border-zinc-700 px-4 py-2 text-sm hover:border-zinc-400"
+        >
+          Sign in
+        </Link>
       </header>
-      <Suspense fallback={<p className="text-zinc-500">Checking setup…</p>}>
-        <SetupStatus />
-      </Suspense>
+
+      <section className="flex flex-1 flex-col justify-center gap-8 py-24">
+        <p className="text-sm text-zinc-500">Infinity Media</p>
+        <div className="flex max-w-2xl flex-col gap-5">
+          <h1 className="text-5xl font-semibold tracking-tight sm:text-6xl">
+            The brain that runs the work.
+          </h1>
+          <p className="max-w-xl text-lg leading-8 text-zinc-400">
+            Every morning it reads the account and says what should change. The ads stay as they
+            are until a person moves them.
+          </p>
+        </div>
+        <Link
+          href="/login"
+          className="w-fit rounded-full bg-white px-5 py-2.5 text-sm font-medium text-zinc-950"
+        >
+          Sign in
+        </Link>
+      </section>
+
+      <ol className="grid gap-px overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-800 sm:grid-cols-3">
+        {phases.map((phase, index) => (
+          <li key={phase.name} className="flex flex-col gap-2 bg-zinc-950 p-5">
+            <p className="text-sm text-zinc-500">0{index + 1}</p>
+            <p className="font-medium">{phase.name}</p>
+            <p className="text-sm leading-6 text-zinc-400">{phase.text}</p>
+          </li>
+        ))}
+      </ol>
     </main>
   );
 }

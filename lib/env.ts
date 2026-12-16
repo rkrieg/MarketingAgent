@@ -47,6 +47,18 @@ export const envFields = [
     key: "CRON_SECRET",
     hint: "Bearer token for the morning job",
   },
+  {
+    key: "AUTH_SECRET",
+    hint: "Signs the login session",
+  },
+  {
+    key: "LOGIN_EMAIL",
+    hint: "Email allowed to sign in",
+  },
+  {
+    key: "LOGIN_PASSWORD",
+    hint: "Password for that email",
+  },
 ] as const;
 
 export function envChecklist() {

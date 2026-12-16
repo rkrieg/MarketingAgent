@@ -1,0 +1,57 @@
+# Maestro
+
+Read `PLAN.md` before changing scope. Hunbal owns the repo. Later feature work happens in Claude Code.
+
+The morning job replaces Renny's Claude chat. It is read-only. It never writes to Meta, never asks a question, and never waits for approval.
+
+## Stack
+
+- Next.js (App Router) + TypeScript
+- Tailwind
+- Postgres on Railway + Drizzle (`lib/db`)
+- Claude API (`lib/claude.ts`)
+- Google Sheets API for the Periscope tab (`lib/periscope`)
+- Meta Marketing API, read-only (`lib/meta`)
+- Slack incoming webhook (`lib/slack`)
+- Railway app + Postgres. Cron calls `GET /api/cron/brief` with `Authorization: Bearer $CRON_SECRET`
+
+Do not add Python, LangChain, a second frontend, or a queue unless `PLAN.md` is updated first. Parse the sheet through the Sheets API.
+
+## Sources
+
+Periscope owns spend, leads, revenue, CPL, RPL, ROAS, and funnel rates.
+
+Meta owns live budgets, statuses, learning stage, disapprovals, hook rate, and hold rate.
+
+Never blend those into one number. If a sheet day is short of Meta, say so in blockers.
+
+## Brief rules
+
+Follow the rules in `PLAN.md`. Output shape is `lib/brief/schema.ts`.
+
+- Windows end yesterday. ROAS and RPL are cut two extra days.
+- At most six bullets. Tables hold the detail.
+- `notify` is true only when a person should act, or the run failed. Otherwise do not call Slack.
+- Save the brief in `briefs`. Overwrite `brief_state` with budgets, kill conditions, and open items. Do not render `brief_state`.
+- If a number is missing, leave it null. Do not invent spend, CPL, or ROAS.
+
+## Layout
+
+```
+app/page.tsx                 setup checklist
+app/api/cron/brief/route.ts  morning job
+lib/periscope                sheet rows
+lib/meta                     read-only Graph calls
+lib/brief                    prompt + schema, when the job is built
+lib/db                       clients, briefs, brief_state
+```
+
+Secrets stay in `.env` locally and in Railway env in production. Do not commit `.env`.
+
+## Phases
+
+1. One account. Sheet + Meta in, brief out, dashboard.
+2. More clients. Google Ads.
+3. Marketing Hub docs, Trello, and the existing creative tools.
+
+Stay in the current phase unless asked. Do not add Meta write calls.

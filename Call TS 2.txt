@@ -1,0 +1,142 @@
+Impromptu Zoom Meeting - December 15
+VIEW RECORDING - 8 mins (No highlights): 
+
+---
+
+0:05 - HunbalAvenir
+  Yep.
+
+0:07 - Reynold Krieg (infinitymediala.com)
+  Can you hear me? Yeah, I hear you. So, OK. So, I mean, the big thing here is, and I'll send you the summary here, but, like, it's essentially high-level campaigns, the main campaigns, and then ads which live under the campaigns, which are just generally audiences.  So we're testing all these different audiences. And then different campaign, different campaign, different campaign. And then these are new creatives.  like, pretty much, like, one of the things we always want to know is, like, you know, across the board, if we launch a new landing page, how's it doing?  Is it we launch a new creative, how's it doing?
+
+0:46 - HunbalAvenir
+  Like, anything we want to know, like, we want to look at how it's going.
+
+0:49 - Reynold Krieg (infinitymediala.com)
+  If it does well, we build off of it. If it bombs, we try to do a post-reportal. Why did it bomb?  So that we don't have to replicate anything like that, and then we stay away from it. Or if there's an error, an error, that might be why it didn't work.  And then errors and blockers, so like this section has become something that's like pretty important. If there's anything like discrepancies, pixels not working, issues with the ads, rejections, all that sort of stuff here is laid out here.  And those are pretty important.
+
+1:22 - HunbalAvenir
+  In such cases, we can like send messages on Slack and emails and all sort of stuff, like alerts, depending on the severity.
+
+1:30 - Reynold Krieg (infinitymediala.com)
+  If it's critical and stuff like that, right? Yeah. So, and then this one is just bullet points. So if you were looking at like, just handle the way, let's just look at like the quick summary bullet points.
+
+1:40 - HunbalAvenir
+  This is pretty much everything in a nutshell. Basically, we can do this entire thing into a whole nice, like dashboard UI sort of stuff.  So that it's more easily readable. And then we can build more things on top of that.
+
+1:54 - Reynold Krieg (infinitymediala.com)
+  Yes. So, and then you can see that there's actually a brief... That they give you here, like, you know, which is more detailed, which is just, there's just a lot of stuff here.  So I don't generally, like, look at all this stuff.
+
+2:09 - HunbalAvenir
+  No, this is a lot.
+
+2:11 - Reynold Krieg (infinitymediala.com)
+  Yeah, there is a lot. So, let me see if I can give, can I share this with you? I can't, I can't share this with you, but I will get you, I'm going to send you this.  So, here it is.
+
+2:30 - HunbalAvenir
+  Yeah.
+
+2:30 - Reynold Krieg (infinitymediala.com)
+  And this is just, this is just for, like, one client, for example. So, like, some of them might be a little different, but you'll get the.
+
+2:36 - HunbalAvenir
+  Yeah, yeah, obviously, that's what I wanted to confirm. Like, initially, we will keep, we will build this, keeping one client in mind, and then we can, like, increase the clients and stuff like that to make it more dynamic and stuff.
+
+2:50 - Reynold Krieg (infinitymediala.com)
+  Yeah.
+
+2:50 - HunbalAvenir
+  Because if we manage to, like, make it work for one client, then, like, 80%, 90% of our work is, then we just need to, like, enhance it.
+
+3:00 - Reynold Krieg (infinitymediala.com)
+  Yeah, do you have any, like, specific name for this agent so that I can, like, design the UI and stuff like that accordingly?  Not really, just, I can come up with a name for it, but maybe just, like, I don't know, Digital Marketing Assistant or, I don't know, Digital Marketing Agent, I don't know, man.  Listen, I'll let you be the owner since you're going to own Frankenstein.
+
+3:33 - HunbalAvenir
+  Okay, makes sense. But just create a GitHub repository for this and give me the access for that, and then I can start working on that.
+
+3:42 - Reynold Krieg (infinitymediala.com)
+  What do you need access for? I just gave you the brief.
+
+3:45 - HunbalAvenir
+  No, no, no, just create a new GitHub repository. Do not do anything else, just give me the access of that.
+
+3:51 - Reynold Krieg (infinitymediala.com)
+  I will push it, spoiler plate, and stuff like that. Okay, sounds good.
+
+3:56 - HunbalAvenir
+  Yeah, an empty GitHub repository.
+
+3:58 - Reynold Krieg (infinitymediala.com)
+  Yeah.
+
+4:03 - HunbalAvenir
+  Yeah, because I think the major part, the creative part and video tools and stuff like that, most of those things are already built in one tool or another.  So we just need to make our agent to use our existing tools and then generate the output. So our ad tools are being used by your, like you guys are using our ad tools?
+
+4:28 - Reynold Krieg (infinitymediala.com)
+  I don't use the static one because like I said, it's just not good for the most part. But I use the video, I use the video one.  What else? What else is there? I mean, it could obviously use Trello.
+
+4:43 - HunbalAvenir
+  We use Trello. What other ones? Yeah, I think Jason was using, there are some cool ads in the static one as well.  I think Jason created those.
+
+4:53 - Reynold Krieg (infinitymediala.com)
+  Yeah, Jason might be, but I just don't think it's that good. mean, there's no, I still haven't seen a way that Claude, it beats Claude ever really.  So, mean, we still need to work on it a little bit, but I think it's better than it was, but it's still like Cloud is just so much better.
+
+5:10 - HunbalAvenir
+  Yeah, I read that whole iterative, yeah, JSON, I just saw the history, JSON also like made multiple changes, multiple iterations in that Cloud chat after the day.  So, yeah.
+
+5:24 - Reynold Krieg (infinitymediala.com)
+  okay. So you're saying it's working for him?
+
+5:27 - HunbalAvenir
+  Yep, it looks like, yeah, let me show you a link in the chat. He did make some changes. I've sent it on our Zoom chat.
+  ACTION ITEM: Review brief; ping Reynold for clarifications - WATCH: https://fathom.video/calls/938002489?timestamp=349.9999  He did make some headline changes, apparently, and some logo size changes, and like that. Maybe, yeah. Hmm, yeah, we must also have some history thing.  Yeah, yeah. OK, I think I have this summary schedule, and one second, let me just turn into it. I will read this summary thing, and if I need anything else from your chat, I will send it to you, so you can just send me that stuff as well.  And other than that, I think only GitHub repo is required for now. And I will see if we can use Railway for its deployment, is that fine?
+
+6:27 - Reynold Krieg (infinitymediala.com)
+  We can use what?
+
+6:29 - HunbalAvenir
+  Railway, Railway for its deployment.
+
+6:33 - Reynold Krieg (infinitymediala.com)
+  I'm sorry, one more time?
+
+6:35 - HunbalAvenir
+  Railway, Railway, like the platform Railway.
+
+6:37 - Reynold Krieg (infinitymediala.com)
+  Oh, Railway, yeah, of course.
+
+6:39 - HunbalAvenir
+  Yeah, yeah, OK, OK, OK, I think that's, I don't, one second, let me, yeah, one second, just to confirm that for this agent to work, we will have to enable write and edit permissions on Meta, so like, there's no other way, is that OK, on your account?
+  ACTION ITEM: Create empty GitHub repo; grant HunbalAvenir access; then HunbalAvenir init project - WATCH: https://fathom.video/calls/938002489?timestamp=404.9999
+
+7:01 - Reynold Krieg (infinitymediala.com)
+  You can do what?
+
+7:04 - HunbalAvenir
+  We will have to enable write permission and edit permission. We will have to assign that to our agent.
+
+7:10 - Reynold Krieg (infinitymediala.com)
+  Yeah, I think you'll have to set up a system token or something like that.
+
+7:14 - HunbalAvenir
+  Yeah, yeah, exactly. Yeah, and then you can give that whatever. token has the write and edit permission.
+
+7:19 - Reynold Krieg (infinitymediala.com)
+  just wanted to confirm that.
+
+7:20 - HunbalAvenir
+  Yeah, that's right. And yeah, I think that's good enough for now. I will let you know if I need anything else from your cloud chat.
+  ACTION ITEM: Share both recordings w/ HunbalAvenir - WATCH: https://fathom.video/calls/938002489?timestamp=450.9999
+
+7:32 - Reynold Krieg (infinitymediala.com)
+  That's the most important thing right now. OK, sounds good. All right, I appreciate it.
+
+7:37 - HunbalAvenir
+  Thank you. Take care.
+
+7:39 - Reynold Krieg (infinitymediala.com)
+  Thanks, buddy.
+
+7:40 - HunbalAvenir
+  Bye. Just, Renny, share both the recordings, please. OK, go ahead.

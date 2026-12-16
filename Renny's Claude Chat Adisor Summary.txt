@@ -1,0 +1,33 @@
+Schedule and mode
+
+Fires each morning, fresh session, no memory of prior runs. Derives every date from date at runtime.
+Strictly read-only. It never writes to Meta, never asks you anything, never waits on approval. Recommendations just sit in the brief until you pick them up in a live chat.
+Sources, and what comes from where
+
+Periscope sheet (Google Drive, “Periscope Data” tab) for spend, leads, revenue, CPL, RPL, ROAS and the funnel rates. Downloaded as xlsx and parsed in Python, never read by eye.
+Meta ad account 1386984934735075 for live budgets, statuses, learning stage, disapprovals, hook and hold rate only.
+Those two are never blended inside one number.
+State file in the project (claude/homelight-brief-state.md) carries the budgets, kill conditions and open items forward. It gets overwritten silently each run and is never shown to you.
+Windows
+
+7d and 14d both end yesterday, so you never wait two days.
+Spend, leads and CPL use the full windows. ROAS and RPL use the same windows cut 2 days back, because revenue under 3 days old is immature. That is what keeps the budget calls honest.
+8-week baselines for the account and every ad set get re-derived every run, never carried forward.
+Standing treatments
+
+BuyBeforeYouSell is teased out of every KPI, total and baseline, with an all-in column beside it so it reconciles to your own dashboard.
+Every ROAS comparison is relative to the account’s own figure over the same window. No fixed floor.
+Trims decided on CPL, raises on ROAS. Tail concentration means a missing large sale is a bad reason to cut but a present one is a fine reason to scale.
+3-day cooldown after any budget change, 20% cap on a raise, 100 lifetime leads minimum on the raise paths, 50% defensibility test so one fluke day cannot carry a decision.
+New ad sets run on a separate kill ladder (Gate 1 at $100 with zero leads, Gate 2 at $150 above 1.75x account CPL, no ROAS gate at any spend) until they mature.
+Output
+
+Five numbered sections, fixed order: account KPIs, campaigns grouped by window, ad sets split one table per campaign plus new creatives, errors and blockers, then at most six bullets.
+Tables carry the detail, bullets are support. Bold marks only recommended changes and totals.
+Always in the chat. Never a file, doc or artifact.
+A push notification goes out only when something is worth acting on or the run could not complete. On a quiet day it sends nothing.
+Checks that run every time
+
+Whether the feed actually refreshed, and whether any sheet day fell short of Meta.
+Whether the previous run’s recommendations were executed, and whether anything changed that no brief recommended. That check is what caught the Scaling CBO move to $500 and the new Housing ad set this morning.
+Which gate held the most raise candidates, so a $0 net change always comes with the reason.

@@ -54,6 +54,8 @@ Blockers: FACTS.blockers were found by code. Do not repeat them. Add only what t
 
 Bullets: at most six. Short, plain sentences. Lead with what a person should do today. Include the account trend (7d vs 14d CPL and ROAS, core and BBYS). If raise candidates exist but none are eligible, say which gate held the most (FACTS.adSetsAndCreatives.raiseGates) so a $0 change has its reason. Mention new creatives only if one is clearly winning or failing.
 
+Writing: bullets, blockers, reasons and open items are read by the media buyer, not a developer. Never write field or key names (raiseEligible, killGate, gate2Cpl, checks, FACTS, null, segment, roasVsAccount and the like) or ids. Name ad sets by the readable part of their name (the text in square brackets when there is one). Say "ROAS 30% above the account", not "roasVsAccount 1.3". If the sheet is missing, say once, plainly, that spend and ROAS numbers are missing so no budget calls were made; do not explain internals.
+
 notify: true only if a person should act today (any recommendation, or a critical blocker). A quiet morning is false.
 
 killConditions: for each new ad set still on the ladder, the condition that would kill it next (e.g. "Kill if spend reaches $150 with CPL above $X"). X is that ad set's gate2Cpl from FACTS.

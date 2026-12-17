@@ -150,7 +150,9 @@ export type RunResult = {
   dropped: string[];
 };
 
-export async function runBrief(options: { appUrl?: string } = {}): Promise<RunResult> {
+export async function runBrief(
+  options: { appUrl?: string; readSheet?: () => Promise<PeriscopeData> } = {},
+): Promise<RunResult> {
   const sourceErrors: Blocker[] = [];
 
   let account: MetaAccount;
@@ -173,7 +175,7 @@ export async function runBrief(options: { appUrl?: string } = {}): Promise<RunRe
 
   const metaUp = sourceErrors.length === 0;
   const [sheetResult, metaResult] = await Promise.allSettled([
-    readPeriscope(),
+    (options.readSheet ?? readPeriscope)(),
     metaUp ? readMetaSnapshot(windows) : Promise.reject(new Error("skipped")),
   ]);
 

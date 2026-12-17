@@ -46,21 +46,21 @@ export async function invite(formData: FormData) {
   const allowed = rolesYouCanInvite(actor.role);
   const role = String(formData.get("role") ?? "") as Role;
   const inviteEmail = String(formData.get("email") ?? "");
-  if (!allowed.includes(role)) redirect("/app?error=role");
+  if (!allowed.includes(role)) redirect("/app/team?error=role");
 
   const result = await createInvite({
     email: inviteEmail,
     role,
     invitedBy: actor.id,
   });
-  if ("error" in result) redirect("/app?error=exists");
+  if ("error" in result) redirect("/app/team?error=exists");
 
   const headerStore = await headers();
   const host = headerStore.get("x-forwarded-host") ?? headerStore.get("host");
   const proto = headerStore.get("x-forwarded-proto") ?? "http";
   const link = `${proto}://${host}/invite/${result.token}`;
   await sendInviteEmail(inviteEmail, link);
-  redirect(`/app?invited=${result.token}`);
+  redirect(`/app/team?invited=${result.token}`);
 }
 
 export async function removeTeamMember(formData: FormData) {
@@ -72,8 +72,8 @@ export async function removeTeamMember(formData: FormData) {
 
   const userId = String(formData.get("userId") ?? "");
   const result = await removeUser(actor, userId);
-  if ("error" in result) redirect("/app?error=remove");
-  redirect("/app");
+  if ("error" in result) redirect("/app/team?error=remove");
+  redirect("/app/team");
 }
 
 export async function revokeInvite(formData: FormData) {
@@ -85,8 +85,8 @@ export async function revokeInvite(formData: FormData) {
 
   const inviteId = String(formData.get("inviteId") ?? "");
   const result = await cancelInvite(actor, inviteId);
-  if ("error" in result) redirect("/app?error=remove");
-  redirect("/app");
+  if ("error" in result) redirect("/app/team?error=remove");
+  redirect("/app/team");
 }
 
 export async function join(formData: FormData) {

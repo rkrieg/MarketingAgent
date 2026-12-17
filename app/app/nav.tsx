@@ -1,0 +1,45 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const icons = {
+  brief: "M3 3.5h10M3 8h10M3 12.5h6",
+  team: "M6 7a2.25 2.25 0 100-4.5A2.25 2.25 0 006 7zM1.75 13c.4-2.2 2.1-3.5 4.25-3.5s3.85 1.3 4.25 3.5M11 7.25a1.9 1.9 0 100-3.75M12 9.75c1.25.4 2.05 1.5 2.25 3.25",
+  setup: "M8 10a2 2 0 100-4 2 2 0 000 4zM8 1.75v1.5M8 12.75v1.5M14.25 8h-1.5M3.25 8h-1.5M12.4 3.6l-1.05 1.05M4.65 11.35L3.6 12.4M12.4 12.4l-1.05-1.05M4.65 4.65L3.6 3.6",
+};
+
+export type NavItem = { href: string; label: string; icon: keyof typeof icons };
+
+export function Nav({ items }: { items: NavItem[] }) {
+  const pathname = usePathname();
+
+  return (
+    <nav className="flex gap-1 md:flex-col">
+      {items.map((item) => {
+        const active = item.href === "/app" ? pathname === "/app" : pathname.startsWith(item.href);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition ${
+              active ? "bg-zinc-800/80 font-medium text-zinc-50" : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100"
+            }`}
+          >
+            <svg viewBox="0 0 16 16" aria-hidden className="size-4 shrink-0">
+              <path
+                d={icons[item.icon]}
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+              />
+            </svg>
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

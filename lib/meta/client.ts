@@ -35,6 +35,33 @@ export async function metaGet<T>(path: string, params: Record<string, string> = 
   return body as T;
 }
 
+type Page<T> = { data?: T[]; paging?: { next?: string } };
+
+// Follows paging.next. Still GET only.
+export async function metaGetAll<T>(path: string, params: Record<string, string> = {}, maxPages = 40) {
+  const { token } = requireMetaEnv();
+  const out: T[] = [];
+  let page = await metaGet<Page<T>>(path, { limit: "500", ...params });
+
+  for (let i = 0; ; i += 1) {
+    out.push(...(page.data ?? []));
+    const next = page.paging?.next;
+    if (!next || i + 1 >= maxPages) break;
+
+    const response = await fetch(next, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+    const body = (await response.json()) as Page<T> & { error?: { message?: string } };
+    if (!response.ok) {
+      throw new Error(body.error?.message || `Meta request failed (${response.status})`);
+    }
+    page = body;
+  }
+
+  return out;
+}
+
 export function metaAccountPath() {
   const { accountId } = requireMetaEnv();
   return `act_${accountId}`;

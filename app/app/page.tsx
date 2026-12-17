@@ -1,11 +1,19 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { invite, logout } from "@/app/actions/auth";
+import { invite, logout, removeTeamMember, revokeInvite } from "@/app/actions/auth";
 import { readSession, sessionCookie } from "@/lib/auth";
 import { envChecklist } from "@/lib/env";
-import { findUser, listOpenInvites, listTeam, rolesYouCanInvite } from "@/lib/users";
+import {
+  canCancelInvite,
+  canRemoveUser,
+  findUser,
+  listOpenInvites,
+  listTeam,
+  rolesYouCanInvite,
+} from "@/lib/users";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { LatestBrief } from "./brief-view";
 
 const roleLabel = {
   super_admin: "Super admin",
@@ -36,32 +44,47 @@ async function SetupStatus({
 
   return (
     <>
-      <div className="flex items-center justify-between gap-4">
-        <p className="text-sm text-zinc-400">
-          {user.email} · {roleLabel[user.role]}
-        </p>
-        <form action={logout}>
-          <button type="submit" className="text-sm text-zinc-400 hover:text-white">
-            Sign out
-          </button>
-        </form>
-      </div>
       {inviteRoles.length > 0 ? (
         <section className="flex flex-col gap-4">
           <h2 className="text-lg font-medium">Team</h2>
           <ul className="flex flex-col gap-2">
-            {team.map((person) => (
-              <li key={person.id} className="flex justify-between text-sm">
-                <span>{person.email}</span>
-                <span className="text-zinc-500">{roleLabel[person.role]}</span>
-              </li>
-            ))}
+            {team.map((person) => {
+              const removable = canRemoveUser(user, person);
+              return (
+                <li key={person.id} className="flex items-center justify-between gap-3 text-sm">
+                  <span className="min-w-0 truncate">{person.email}</span>
+                  <span className="flex shrink-0 items-center gap-3">
+                    <span className="text-zinc-500">{roleLabel[person.role]}</span>
+                    {removable ? (
+                      <form action={removeTeamMember}>
+                        <input type="hidden" name="userId" value={person.id} />
+                        <button type="submit" className="text-zinc-400 hover:text-white">
+                          Remove
+                        </button>
+                      </form>
+                    ) : null}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
           {openInvites.length > 0 ? (
             <ul className="flex flex-col gap-2">
               {openInvites.map((item) => (
-                <li key={item.id} className="text-sm text-zinc-400">
-                  {item.email} · {roleLabel[item.role]} ·{" "}
+                <li key={item.id} className="flex flex-col gap-1 text-sm text-zinc-400">
+                  <span className="flex items-center justify-between gap-3">
+                    <span>
+                      {item.email} · {roleLabel[item.role]}
+                    </span>
+                    {canCancelInvite(user, item) ? (
+                      <form action={revokeInvite}>
+                        <input type="hidden" name="inviteId" value={item.id} />
+                        <button type="submit" className="text-zinc-400 hover:text-white">
+                          Cancel
+                        </button>
+                      </form>
+                    ) : null}
+                  </span>
                   <span className="break-all text-zinc-200">
                     {proto}://{host}/invite/{item.token}
                   </span>
@@ -95,6 +118,9 @@ async function SetupStatus({
             {query.error === "exists" ? (
               <p className="text-sm text-amber-500">That person already has an account.</p>
             ) : null}
+            {query.error === "remove" ? (
+              <p className="text-sm text-amber-500">You can only remove people below your role.</p>
+            ) : null}
             {query.invited ? <p className="text-sm text-emerald-500">Invite ready. Copy the link above.</p> : null}
             <button
               type="submit"
@@ -107,7 +133,7 @@ async function SetupStatus({
       ) : null}
       <p className="text-zinc-400">
         {missing === 0
-          ? "Every key is set. Next step is the morning brief."
+          ? "Every key is set."
           : `${missing} still empty on the server.`}
       </p>
       <ul className="flex flex-col gap-2">
@@ -130,20 +156,51 @@ async function SetupStatus({
   );
 }
 
+async function AccountBar() {
+  await connection();
+  const jar = await cookies();
+  const email = await readSession(jar.get(sessionCookie.name)?.value);
+  const user = email ? await findUser(email) : null;
+  if (!user) return null;
+
+  return (
+    <div className="flex items-center gap-4">
+      <p className="text-sm text-zinc-400">
+        {user.email} · {roleLabel[user.role]}
+      </p>
+      <form action={logout}>
+        <button type="submit" className="text-sm text-zinc-400 hover:text-white">
+          Sign out
+        </button>
+      </form>
+    </div>
+  );
+}
+
 export default function AppHome({
   searchParams,
 }: {
   searchParams: Promise<{ error?: string; invited?: string }>;
 }) {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-6 py-12">
-      <header className="flex flex-col gap-2">
-        <p className="text-sm text-zinc-500">Maestro</p>
-        <h1 className="text-2xl font-semibold tracking-tight">The brain that runs the work.</h1>
+    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-10 px-6 py-12">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-2">
+          <p className="text-sm text-zinc-500">Maestro</p>
+          <h1 className="text-2xl font-semibold tracking-tight">The brain that runs the work.</h1>
+        </div>
+        <Suspense fallback={null}>
+          <AccountBar />
+        </Suspense>
       </header>
-      <Suspense fallback={<p className="text-zinc-500">Checking setup…</p>}>
-        <SetupStatus searchParams={searchParams} />
+      <Suspense fallback={<p className="text-zinc-500">Loading the latest brief…</p>}>
+        <LatestBrief />
       </Suspense>
+      <div className="flex w-full max-w-2xl flex-col gap-8 border-t border-zinc-800 pt-10">
+        <Suspense fallback={<p className="text-zinc-500">Checking setup…</p>}>
+          <SetupStatus searchParams={searchParams} />
+        </Suspense>
+      </div>
     </main>
   );
 }

@@ -6,9 +6,11 @@ import { createSession, sessionCookie } from "@/lib/auth";
 import { sendInviteEmail } from "@/lib/mail";
 import {
   acceptInvite,
+  cancelInvite,
   checkLogin,
   createInvite,
   findUser,
+  removeUser,
   rolesYouCanInvite,
   type Role,
 } from "@/lib/users";
@@ -59,6 +61,32 @@ export async function invite(formData: FormData) {
   const link = `${proto}://${host}/invite/${result.token}`;
   await sendInviteEmail(inviteEmail, link);
   redirect(`/app?invited=${result.token}`);
+}
+
+export async function removeTeamMember(formData: FormData) {
+  const jar = await cookies();
+  const { readSession } = await import("@/lib/auth");
+  const email = await readSession(jar.get(sessionCookie.name)?.value);
+  const actor = email ? await findUser(email) : null;
+  if (!actor) redirect("/login");
+
+  const userId = String(formData.get("userId") ?? "");
+  const result = await removeUser(actor, userId);
+  if ("error" in result) redirect("/app?error=remove");
+  redirect("/app");
+}
+
+export async function revokeInvite(formData: FormData) {
+  const jar = await cookies();
+  const { readSession } = await import("@/lib/auth");
+  const email = await readSession(jar.get(sessionCookie.name)?.value);
+  const actor = email ? await findUser(email) : null;
+  if (!actor) redirect("/login");
+
+  const inviteId = String(formData.get("inviteId") ?? "");
+  const result = await cancelInvite(actor, inviteId);
+  if ("error" in result) redirect("/app?error=remove");
+  redirect("/app");
 }
 
 export async function join(formData: FormData) {

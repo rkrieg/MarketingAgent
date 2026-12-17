@@ -1,0 +1,113 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { z } from "zod";
+import { claudeModel, getClaude } from "@/lib/claude";
+import type { Facts } from "./facts";
+import type { BriefState } from "./schema";
+
+// Claude reads numbers computed in code and makes the calls. It never computes spend, CPL, or ROAS.
+
+export const judgmentSchema = z.object({
+  recommendations: z.array(
+    z.object({
+      targetId: z.string(),
+      action: z.enum(["raise", "trim", "kill"]),
+      budgetTo: z.number().nullable(),
+      reason: z.string(),
+    }),
+  ),
+  blockers: z.array(
+    z.object({
+      severity: z.enum(["info", "warning", "critical"]),
+      text: z.string(),
+    }),
+  ),
+  bullets: z.array(z.string()),
+  notify: z.boolean(),
+  killConditions: z.array(z.object({ targetId: z.string(), condition: z.string() })),
+  openItems: z.array(z.string()),
+});
+
+export type Judgment = z.infer<typeof judgmentSchema>;
+
+const system = `You write the morning Meta ads brief for an ad agency account. The brief replaces a person's morning review. It is read-only: you recommend, a person acts. Never ask a question.
+
+You get FACTS as JSON. Every number in FACTS was computed in code from two sources that are never blended:
+- Periscope sheet: spend, leads, revenue, CPL, RPL, ROAS, funnel rates.
+- Meta: budgets, status, learning stage, disapprovals, hook rate, hold rate.
+Do not compute new spend, CPL, ROAS, or revenue numbers. Quote numbers from FACTS. If a number is null, it is missing: say so, do not guess.
+
+Windows: 7d and 14d end yesterday. Spend, leads, CPL use the full window. ROAS and RPL use the same window cut two days back (revenue under 3 days old is immature). 8w is the baseline, recomputed every run.
+"core" excludes Buy Before You Sell (BBYS). "allIn" includes it. Each ad set and campaign is compared to its own segment.
+ROAS comparisons are always relative to the account's own ROAS over the same window (roasVsAccount: 1.2 means 20% above account). No fixed floor.
+
+Budget rules. The object that owns the budget has "checks" (ABO ad set, or CBO campaign):
+- Raise on ROAS. Only when checks.raiseEligible is true. budgetTo at most 20% above the current dailyBudget. Revenue has a long tail: a missing big sale is a bad reason to cut, a present one is a fine reason to scale.
+- Trim on CPL. Only when checks.trimEligible is true. budgetTo below the current dailyBudget.
+- 3-day cooldown, 100 lifetime leads before a raise, and the 50% defensibility check are already applied in raiseEligible / trimEligible. You may still hold an eligible one if the facts give you a reason; say why in a bullet only if it matters.
+- New ad sets (isNew) use the kill ladder, not raise or trim. killGate "gate1" means $100 spent with zero leads. "gate2" means $150 spent with CPL above 1.75x account CPL. No ROAS gate. Recommend "kill" (budgetTo null) for every ad set with a killGate.
+- targetId is the id of the campaign or ad set that owns the budget, exactly as in FACTS.
+
+Each recommendation "reason" is one short plain sentence with the deciding numbers, e.g. "14d ROAS 1.4x account on 180 lifetime leads, cooldown clear."
+
+Blockers: FACTS.blockers were found by code. Do not repeat them. Add only what they miss and the data shows: tracking that looks broken (spend with zero leads across a whole campaign, a sudden lead drop to zero), a landing page or pixel that looks off, a kill condition from PREVIOUS_STATE that has now tripped. Severity critical only when money is being wasted right now or the data cannot be trusted.
+
+Bullets: at most six. Short, plain sentences. Lead with what a person should do today. Include the account trend (7d vs 14d CPL and ROAS, core and BBYS). If raise candidates exist but none are eligible, say which gate held the most (FACTS.adSetsAndCreatives.raiseGates) so a $0 change has its reason. Mention new creatives only if one is clearly winning or failing.
+
+notify: true only if a person should act today (any recommendation, or a critical blocker). A quiet morning is false.
+
+killConditions: for each new ad set still on the ladder, the condition that would kill it next (e.g. "Kill if spend reaches $150 with CPL above $X"). X is that ad set's gate2Cpl from FACTS.
+openItems: short notes the next run should check (things to watch, follow-ups). At most eight. Carry forward PREVIOUS_STATE.openItems that still apply.`;
+
+function compact(facts: Facts) {
+  const { nextBudgets: _skip, ...rest } = facts;
+  void _skip;
+  return rest;
+}
+
+export async function judge(facts: Facts, previous: BriefState | null, today: string): Promise<Judgment> {
+  const client = getClaude();
+  const input = {
+    FACTS: compact(facts),
+    PREVIOUS_STATE: previous
+      ? {
+          asOf: previous.asOf,
+          recommendations: previous.recommendations,
+          killConditions: previous.killConditions,
+          openItems: previous.openItems,
+        }
+      : null,
+  };
+
+  const stream = client.messages.stream({
+    model: claudeModel(),
+    max_tokens: 32000,
+    output_config: {
+      effort: "high",
+      format: zodOutputFormat(judgmentSchema),
+    },
+    system,
+    messages: [
+      {
+        role: "user",
+        content: `Write today's brief judgment. Today is ${today}. The brief is as of ${facts.asOf}.\n\n${JSON.stringify(input)}`,
+      },
+    ],
+  });
+
+  let message: Awaited<ReturnType<typeof stream.finalMessage>>;
+  try {
+    message = await stream.finalMessage();
+  } catch (error) {
+    if (error instanceof Anthropic.APIError) {
+      throw new Error(`Claude API error ${error.status ?? ""}: ${error.message}`);
+    }
+    throw error;
+  }
+
+  if (message.stop_reason === "refusal") throw new Error("Claude declined to write the brief");
+  if (message.stop_reason === "max_tokens") throw new Error("Claude ran out of room writing the brief");
+  if (!message.parsed_output) throw new Error("Claude returned a brief that did not match the schema");
+
+  return message.parsed_output;
+}

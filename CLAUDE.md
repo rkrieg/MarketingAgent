@@ -45,11 +45,12 @@ app/api/cron/brief/route.ts  morning job
 lib/auth.ts                  session cookie
 lib/periscope                sheet rows
 lib/meta                     read-only Graph calls
-lib/brief                    prompt + schema, when the job is built
+lib/brief                    facts (all numbers, in code), judge (Claude), run, store, schema
+app/app/brief-view.tsx       latest brief on /app
 lib/db                       clients, briefs, brief_state
 ```
 
-`/` and `/login` are public. `/app` requires a user in the database. Super admins and admins invite people from `/app`. An invite link is `/invite/[token]`. Cron stays behind `CRON_SECRET`. People are not stored in env vars.
+`/` and `/login` are public. `/app` requires a user in the database. Super admins invite any role (including super admin). Admins invite members. You can only remove people below your role; same or higher stays. An invite link is `/invite/[token]`. Cron stays behind `CRON_SECRET`. People are not stored in env vars.
 
 Secrets stay in `.env` locally and in Railway env in production. Do not commit `.env`.
 

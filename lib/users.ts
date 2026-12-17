@@ -5,12 +5,23 @@ import { hashPassword, verifyPassword } from "@/lib/passwords";
 
 export type Role = "super_admin" | "admin" | "member";
 
+const roleRank: Record<Role, number> = {
+  member: 1,
+  admin: 2,
+  super_admin: 3,
+};
+
 export async function findUser(email: string) {
   const [user] = await getDb()
     .select()
     .from(users)
     .where(eq(users.email, email.trim().toLowerCase()))
     .limit(1);
+  return user ?? null;
+}
+
+export async function findUserById(id: string) {
+  const [user] = await getDb().select().from(users).where(eq(users.id, id)).limit(1);
   return user ?? null;
 }
 
@@ -22,9 +33,19 @@ export async function checkLogin(email: string, password: string) {
 }
 
 export function rolesYouCanInvite(role: Role): Role[] {
-  if (role === "super_admin") return ["admin", "member"];
+  if (role === "super_admin") return ["super_admin", "admin", "member"];
   if (role === "admin") return ["member"];
   return [];
+}
+
+/** Strictly lower roles only. Same or higher stays. */
+export function canRemoveUser(actor: { id: string; role: Role }, target: { id: string; role: Role }) {
+  if (actor.id === target.id) return false;
+  return roleRank[actor.role] > roleRank[target.role];
+}
+
+export function canCancelInvite(actor: { role: Role }, invite: { role: Role }) {
+  return rolesYouCanInvite(actor.role).includes(invite.role);
 }
 
 export async function listTeam() {
@@ -83,4 +104,24 @@ export async function acceptInvite(token: string, password: string) {
 
   await getDb().update(invites).set({ acceptedAt: new Date() }).where(eq(invites.id, invite.id));
   return user;
+}
+
+export async function removeUser(actor: { id: string; role: Role }, userId: string) {
+  const target = await findUserById(userId);
+  if (!target || !canRemoveUser(actor, target)) return { error: "forbidden" as const };
+  await getDb()
+    .update(invites)
+    .set({ invitedBy: null })
+    .where(eq(invites.invitedBy, target.id));
+  await getDb().delete(users).where(eq(users.id, target.id));
+  return { ok: true as const };
+}
+
+export async function cancelInvite(actor: { role: Role }, inviteId: string) {
+  const [invite] = await getDb().select().from(invites).where(eq(invites.id, inviteId)).limit(1);
+  if (!invite || invite.acceptedAt || !canCancelInvite(actor, invite)) {
+    return { error: "forbidden" as const };
+  }
+  await getDb().delete(invites).where(eq(invites.id, invite.id));
+  return { ok: true as const };
 }

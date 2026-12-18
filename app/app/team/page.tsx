@@ -41,7 +41,7 @@ async function Team({ searchParams }: { searchParams: Promise<{ error?: string; 
         <Callout tone="good" title="Invite ready">
           Send this link. It works once.
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <code className="break-all rounded-md bg-zinc-950 px-2 py-1 text-xs text-zinc-300">{linkFor(query.invited)}</code>
+            <code className="break-all rounded-md bg-field px-2 py-1 text-xs text-body">{linkFor(query.invited)}</code>
             <CopyButton value={linkFor(query.invited)} />
           </div>
         </Callout>
@@ -53,11 +53,11 @@ async function Team({ searchParams }: { searchParams: Promise<{ error?: string; 
       {inviteRoles.length > 0 ? (
         <Card title="Invite someone" description="They get a one-time link to set a password.">
           <form action={invite} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <label className="flex flex-1 flex-col gap-1.5 text-[13px] text-zinc-400">
+            <label className="flex flex-1 flex-col gap-1.5 text-[13px] text-muted">
               Email
               <input name="email" type="email" required placeholder="name@company.com" className={inputClass} />
             </label>
-            <label className="flex flex-col gap-1.5 text-[13px] text-zinc-400 sm:w-44">
+            <label className="flex flex-col gap-1.5 text-[13px] text-muted sm:w-44">
               Role
               <select name="role" defaultValue={inviteRoles.at(-1)} className={inputClass}>
                 {inviteRoles.map((role) => (
@@ -75,25 +75,27 @@ async function Team({ searchParams }: { searchParams: Promise<{ error?: string; 
       ) : null}
 
       <Card title="Members" flush>
-        <ul className="divide-y divide-zinc-800/70">
+        <ul className="divide-y divide-line">
           {team.map((person) => (
-            <li key={person.id} className="flex items-center gap-3 px-5 py-3">
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-zinc-800 text-xs font-semibold uppercase text-zinc-200">
+            <li key={person.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 sm:flex-nowrap">
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-raised text-xs font-semibold uppercase text-body">
                 {person.email.slice(0, 1)}
               </span>
-              <div className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm text-zinc-100">
+              <div className="flex min-w-0 basis-[calc(100%-2.75rem)] flex-col sm:flex-1">
+                <span className="truncate text-sm text-fg">
                   {person.email}
-                  {person.id === user.id ? <span className="text-zinc-500"> (you)</span> : null}
+                  {person.id === user.id ? <span className="text-subtle"> (you)</span> : null}
                 </span>
-                <span className="text-xs text-zinc-500">Joined {joined(person.createdAt)}</span>
+                <span className="text-xs text-subtle">Joined {joined(person.createdAt)}</span>
               </div>
-              <Badge tone={roleTone[person.role]}>{roleLabel[person.role]}</Badge>
-              <div className="w-20 text-right">
+              <div className="ml-11 sm:ml-0">
+                <Badge tone={roleTone[person.role]}>{roleLabel[person.role]}</Badge>
+              </div>
+              <div className="ml-auto text-right sm:ml-0 sm:w-20">
                 {canRemoveUser(user, person) ? (
                   <form action={removeTeamMember}>
                     <input type="hidden" name="userId" value={person.id} />
-                    <button type="submit" className={`${ghostButton} hover:text-red-300`}>
+                    <button type="submit" className={`${ghostButton} hover:text-critical`}>
                       Remove
                     </button>
                   </form>
@@ -106,19 +108,19 @@ async function Team({ searchParams }: { searchParams: Promise<{ error?: string; 
 
       <Card title="Pending invites" description={openInvites.length ? undefined : "No open invites."} flush>
         {openInvites.length > 0 ? (
-          <ul className="divide-y divide-zinc-800/70">
+          <ul className="divide-y divide-line">
             {openInvites.map((item) => (
               <li key={item.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
                 <div className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-sm text-zinc-100">{item.email}</span>
-                  <span className="text-xs text-zinc-500">Invited {joined(item.createdAt)}</span>
+                  <span className="truncate text-sm text-fg">{item.email}</span>
+                  <span className="text-xs text-subtle">Invited {joined(item.createdAt)}</span>
                 </div>
                 <Badge tone={roleTone[item.role]}>{roleLabel[item.role]}</Badge>
                 <CopyButton value={linkFor(item.token)} />
                 {canCancelInvite(user, item) ? (
                   <form action={revokeInvite}>
                     <input type="hidden" name="inviteId" value={item.id} />
-                    <button type="submit" className={`${ghostButton} hover:text-red-300`}>
+                    <button type="submit" className={`${ghostButton} hover:text-critical`}>
                       Cancel
                     </button>
                   </form>
@@ -135,7 +137,7 @@ async function Team({ searchParams }: { searchParams: Promise<{ error?: string; 
 export default function TeamPage({ searchParams }: { searchParams: Promise<{ error?: string; invited?: string }> }) {
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Suspense fallback={<div className="h-64 animate-pulse rounded-xl bg-zinc-900" />}>
+      <Suspense fallback={<div className="h-64 animate-pulse rounded-xl bg-raised" />}>
         <Team searchParams={searchParams} />
       </Suspense>
     </div>

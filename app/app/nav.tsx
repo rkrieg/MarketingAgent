@@ -23,7 +23,7 @@ export function Nav({ items }: { items: NavItem[] }) {
             key={item.href}
             href={item.href}
             className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition ${
-              active ? "bg-zinc-800/80 font-medium text-zinc-50" : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100"
+              active ? "bg-raised font-medium text-fg" : "text-muted hover:bg-raised hover:text-fg"
             }`}
           >
             <svg viewBox="0 0 16 16" aria-hidden className="size-4 shrink-0">

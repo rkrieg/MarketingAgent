@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-// Small shared pieces for the signed-in app. Dark surface, hairline borders,
+// Small shared pieces for the signed-in app. Theme tokens from globals.css, hairline borders,
 // tabular numbers only inside tables.
 
 export function PageHeader({
@@ -17,9 +17,9 @@ export function PageHeader({
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div className="flex min-w-0 flex-col gap-1.5">
-        {eyebrow ? <p className="text-sm font-medium text-zinc-400">{eyebrow}</p> : null}
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-50">{title}</h1>
-        {description ? <p className="text-sm text-zinc-400">{description}</p> : null}
+        {eyebrow ? <p className="text-sm font-medium text-muted">{eyebrow}</p> : null}
+        <h1 className="text-2xl font-semibold tracking-tight text-fg">{title}</h1>
+        {description ? <p className="text-sm text-muted">{description}</p> : null}
       </div>
       {aside ? <div className="flex flex-wrap items-center gap-2">{aside}</div> : null}
     </header>
@@ -42,17 +42,17 @@ export function Card({
   id?: string;
 }) {
   return (
-    <section id={id} className="scroll-mt-20 rounded-xl border border-zinc-800 bg-zinc-900/40">
+    <section id={id} className="scroll-mt-20 rounded-xl border border-line bg-surface">
       {title ? (
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-800 px-5 py-4">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div className="flex min-w-0 flex-col gap-1">
-            <h2 className="text-[15px] font-semibold text-zinc-100">{title}</h2>
-            {description ? <p className="text-[13px] leading-relaxed text-zinc-400">{description}</p> : null}
+            <h2 className="text-[15px] font-semibold text-fg">{title}</h2>
+            {description ? <p className="text-[13px] leading-relaxed text-muted">{description}</p> : null}
           </div>
           {action}
         </div>
       ) : null}
-      <div className={flush ? "" : "p-5"}>{children}</div>
+      <div className={flush ? "overflow-hidden rounded-b-[11px]" : "p-5"}>{children}</div>
     </section>
   );
 }
@@ -60,12 +60,12 @@ export function Card({
 type Tone = "neutral" | "good" | "warning" | "critical" | "info" | "accent";
 
 const toneClass: Record<Tone, string> = {
-  neutral: "border-zinc-700 bg-zinc-800/60 text-zinc-300",
-  good: "border-emerald-800/70 bg-emerald-950/60 text-emerald-300",
-  warning: "border-amber-800/70 bg-amber-950/50 text-amber-300",
-  critical: "border-red-800/70 bg-red-950/50 text-red-300",
-  info: "border-sky-800/70 bg-sky-950/50 text-sky-300",
-  accent: "border-violet-800/70 bg-violet-950/50 text-violet-300",
+  neutral: "border-line-strong bg-raised text-body",
+  good: "border-good-line bg-good-bg text-good",
+  warning: "border-warning-line bg-warning-bg text-warning",
+  critical: "border-critical-line bg-critical-bg text-critical",
+  info: "border-info-line bg-info-bg text-info",
+  accent: "border-accent-line bg-accent-bg text-accent",
 };
 
 export function Badge({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {
@@ -104,27 +104,27 @@ export function Callout({
   children?: ReactNode;
 }) {
   const styles = {
-    warning: { box: "border-amber-800/60 bg-amber-950/30", text: "text-amber-300", icon: "alert" as const },
-    critical: { box: "border-red-800/60 bg-red-950/30", text: "text-red-300", icon: "x" as const },
-    good: { box: "border-emerald-800/60 bg-emerald-950/30", text: "text-emerald-300", icon: "check" as const },
-    info: { box: "border-sky-800/60 bg-sky-950/30", text: "text-sky-300", icon: "info" as const },
+    warning: { box: "border-warning-line bg-warning-bg", text: "text-warning", icon: "alert" as const },
+    critical: { box: "border-critical-line bg-critical-bg", text: "text-critical", icon: "x" as const },
+    good: { box: "border-good-line bg-good-bg", text: "text-good", icon: "check" as const },
+    info: { box: "border-info-line bg-info-bg", text: "text-info", icon: "info" as const },
   }[tone];
   return (
     <div className={`flex gap-3 rounded-xl border px-4 py-3.5 ${styles.box}`}>
       <StatusIcon kind={styles.icon} className={`mt-0.5 ${styles.text}`} />
       <div className="flex min-w-0 flex-col gap-1">
         <p className={`text-sm font-medium ${styles.text}`}>{title}</p>
-        {children ? <div className="text-[13px] leading-relaxed text-zinc-300">{children}</div> : null}
+        {children ? <div className="text-[13px] leading-relaxed text-body">{children}</div> : null}
       </div>
     </div>
   );
 }
 
 export const inputClass =
-  "h-9 rounded-lg border border-zinc-700 bg-zinc-950 px-3 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-600 focus:border-zinc-400";
+  "h-9 rounded-lg border border-line-strong bg-field px-3 text-sm text-fg outline-none transition placeholder:text-subtle focus:border-subtle";
 
 export const primaryButton =
-  "inline-flex h-9 items-center justify-center rounded-lg bg-zinc-50 px-4 text-sm font-medium text-zinc-950 transition hover:bg-white";
+  "inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-on-primary transition hover:bg-primary-hover";
 
 export const ghostButton =
-  "inline-flex h-8 items-center justify-center rounded-md px-2.5 text-[13px] text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-100";
+  "inline-flex h-8 items-center justify-center rounded-md px-2.5 text-[13px] text-muted transition hover:bg-raised hover:text-fg";

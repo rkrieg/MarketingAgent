@@ -1,19 +1,120 @@
 @import "tailwindcss";
 
+/*
+ * Every color in the app is one of these tokens, written as light-dark(light, dark).
+ * data-theme on <html> picks the side: "system" follows the device, "light" and "dark" force it.
+ * Use the tokens (bg-surface, text-muted, border-line) rather than zinc-* or hex in components.
+ */
 :root {
-  --background: #09090b;
-  --foreground: #fafafa;
+  color-scheme: light dark;
+
+  --canvas: light-dark(#f6f6f7, #09090b);
+  --surface: light-dark(#ffffff, #101012);
+  --raised: light-dark(#ededf0, #232327);
+  --row-hover: light-dark(#f8f8fa, #161619);
+  --field: light-dark(#ffffff, #09090b);
+  --thumb: light-dark(#ffffff, #46464f);
+
+  --line: light-dark(#e3e3e7, #27272a);
+  --line-strong: light-dark(#cfcfd6, #3f3f46);
+
+  --fg: light-dark(#18181b, #fafafa);
+  --body: light-dark(#34343a, #d4d4d8);
+  --muted: light-dark(#55555e, #a1a1aa);
+  --subtle: light-dark(#686871, #8b8b95);
+  --faint: light-dark(#a1a1aa, #52525b);
+
+  --primary: light-dark(#18181b, #fafafa);
+  --primary-hover: light-dark(#34343a, #ffffff);
+  --on-primary: light-dark(#ffffff, #09090b);
+
+  --good: light-dark(#047857, #6ee7b7);
+  --good-bg: light-dark(#ecfdf5, #06231a);
+  --good-line: light-dark(#a7f3d0, #0c4a38);
+  --good-solid: light-dark(#10b981, #34d399);
+
+  --warning: light-dark(#a14a07, #fcd34d);
+  --warning-bg: light-dark(#fffbeb, #271a06);
+  --warning-line: light-dark(#fcd98a, #5c3d0c);
+  --warning-solid: light-dark(#f59e0b, #fbbf24);
+
+  --critical: light-dark(#b91c1c, #fca5a5);
+  --critical-bg: light-dark(#fef2f2, #2a0e0e);
+  --critical-line: light-dark(#fecaca, #641f1f);
+  --critical-solid: light-dark(#ef4444, #ef4444);
+
+  --info: light-dark(#0369a1, #7dd3fc);
+  --info-bg: light-dark(#f0f9ff, #082335);
+  --info-line: light-dark(#bae6fd, #0e4a6b);
+  --info-solid: light-dark(#0ea5e9, #38bdf8);
+
+  --accent: light-dark(#6d28d9, #c4b5fd);
+  --accent-bg: light-dark(#f5f3ff, #1e1438);
+  --accent-line: light-dark(#ddd6fe, #432d7a);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-row-hover: var(--row-hover);
+  --color-field: var(--field);
+  --color-thumb: var(--thumb);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-body: var(--body);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-faint: var(--faint);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-good: var(--good);
+  --color-good-bg: var(--good-bg);
+  --color-good-line: var(--good-line);
+  --color-good-solid: var(--good-solid);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-warning-line: var(--warning-line);
+  --color-warning-solid: var(--warning-solid);
+  --color-critical: var(--critical);
+  --color-critical-bg: var(--critical-bg);
+  --color-critical-line: var(--critical-line);
+  --color-critical-solid: var(--critical-solid);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+  --color-info-line: var(--info-line);
+  --color-info-solid: var(--info-solid);
+  --color-accent: var(--accent);
+  --color-accent-bg: var(--accent-bg);
+  --color-accent-line: var(--accent-line);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), sans-serif;
+@layer base {
+  body {
+    background: var(--canvas);
+    color: var(--fg);
+    font-family: var(--font-sans), sans-serif;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--subtle);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
 }

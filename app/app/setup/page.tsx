@@ -54,18 +54,18 @@ async function Setup() {
               }
               flush
             >
-              <ul className="divide-y divide-zinc-800/70">
+              <ul className="divide-y divide-line">
                 {rows.map((row) => (
                   <li key={row.key} className="flex items-start gap-3 px-5 py-3">
                     <StatusIcon
                       kind={row.set ? "check" : row.optional ? "info" : "alert"}
-                      className={`mt-0.5 ${row.set ? "text-emerald-400" : row.optional ? "text-zinc-500" : "text-amber-400"}`}
+                      className={`mt-0.5 ${row.set ? "text-good" : row.optional ? "text-subtle" : "text-warning"}`}
                     />
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="font-mono text-[13px] text-zinc-100">{row.key}</span>
-                      <span className="text-xs text-zinc-500">{row.hint}</span>
+                      <span className="font-mono text-[13px] text-fg">{row.key}</span>
+                      <span className="text-xs text-subtle">{row.hint}</span>
                     </div>
-                    <span className={`text-xs ${row.set ? "text-emerald-400" : row.optional ? "text-zinc-500" : "text-amber-400"}`}>
+                    <span className={`text-xs ${row.set ? "text-good" : row.optional ? "text-subtle" : "text-warning"}`}>
                       {row.set ? "Set" : row.optional ? "Optional" : "Missing"}
                     </span>
                   </li>
@@ -81,7 +81,7 @@ async function Setup() {
 
 export default function SetupPage() {
   return (
-    <Suspense fallback={<div className="h-64 animate-pulse rounded-xl bg-zinc-900" />}>
+    <Suspense fallback={<div className="h-64 animate-pulse rounded-xl bg-raised" />}>
       <Setup />
     </Suspense>
   );

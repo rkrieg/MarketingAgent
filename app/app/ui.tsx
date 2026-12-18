@@ -52,7 +52,7 @@ export function Card({
           {action}
         </div>
       ) : null}
-      <div className={flush ? "overflow-hidden rounded-b-[11px]" : "p-5"}>{children}</div>
+      <div className={flush ? `overflow-hidden rounded-b-[11px] ${title ? "" : "rounded-t-[11px]"}` : "p-5"}>{children}</div>
     </section>
   );
 }

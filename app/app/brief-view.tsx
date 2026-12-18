@@ -3,6 +3,8 @@ import { latestBrief } from "@/lib/brief/store";
 import type { AdSetRow, Blocker, Brief, CampaignRow, CreativeRow, Kpi, Recommendation } from "@/lib/brief/schema";
 import { currentUser } from "./current-user";
 import { Badge, Callout, Card, PageHeader, StatusIcon } from "./ui";
+import { Note, Widget } from "./widget";
+import { BriefTabs, TabLink } from "./brief-tabs";
 
 // The latest saved brief. brief_state is never shown.
 // Money numbers are from the Periscope sheet. Status, budgets, learning, hook and hold are from Meta.
@@ -72,7 +74,7 @@ function splitName(name: string) {
 function Name({ name, tags }: { name: string; tags?: ReactNode }) {
   const { title, detail } = splitName(name);
   return (
-    <div className="flex w-[215px] flex-col gap-1">
+    <div className="flex min-w-[215px] flex-col gap-1">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="font-medium text-fg [overflow-wrap:anywhere]">{title}</span>
         {tags}
@@ -225,13 +227,13 @@ function KpiTiles({ brief }: { brief: Brief }) {
       base: `8w avg ${count(w8.leads !== null ? Math.round((w8.leads / 56) * 7) : null)} / 7d`,
     },
     {
-      label: "CPL",
+      label: "Cost per lead (CPL)",
       value: money(d7.cpl, true),
       delta: <Delta now={d7.cpl} before={d14.cpl} label="vs 14d" upIsGood={false} />,
       base: `8w baseline ${money(w8.cpl, true)}`,
     },
     {
-      label: "ROAS",
+      label: "Return on spend (ROAS)",
       value: roas(d7.roas),
       delta: <Delta now={d7.roas} before={d14.roas} label="vs 14d" upIsGood />,
       base: `8w baseline ${roas(w8.roas)}`,
@@ -247,7 +249,7 @@ function KpiTiles({ brief }: { brief: Brief }) {
   return (
     <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-3 xl:grid-cols-5">
       {tiles.map((tile) => (
-        <div key={tile.label} className="flex flex-col gap-1.5 bg-surface px-4 py-4">
+        <div key={tile.label} className="flex flex-col gap-1.5 bg-surface px-4 py-4 last:col-span-2 xl:last:col-span-1">
           <span className="text-[13px] text-muted">{tile.label}</span>
           <span className="text-[26px] font-semibold leading-none tracking-tight text-fg">{tile.value}</span>
           <span className="text-xs">{tile.delta}</span>
@@ -422,7 +424,10 @@ function CampaignTable({ brief }: { brief: Brief }) {
 
 function AdSetTable({ brief, adSets }: { brief: Brief; adSets: AdSetRow[] }) {
   const sorted = [...adSets].sort(
-    (a, b) => Number(b.status === "ACTIVE") - Number(a.status === "ACTIVE") || (b.d14.spend ?? 0) - (a.d14.spend ?? 0),
+    (a, b) =>
+      Number(Boolean(b.recommendation)) - Number(Boolean(a.recommendation)) ||
+      Number(b.status === "ACTIVE") - Number(a.status === "ACTIVE") ||
+      (b.d14.spend ?? 0) - (a.d14.spend ?? 0),
   );
   const heads = ["Spend 14d", "Leads 14d", "CPL 7d", "CPL 14d", "ROAS 14d*", "vs acct", "CPL 8w", "Hook / hold", "Life leads"];
   return (
@@ -580,12 +585,69 @@ function Blockers({ blockers }: { blockers: Blocker[] }) {
   );
 }
 
-function SectionTitle({ n, children }: { n: number; children: ReactNode }) {
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+type CallItem = { name: string; rec: Recommendation };
+
+const callGroups = [
+  { action: "kill", label: "Turn off", dot: "bg-critical-solid", text: "text-critical" },
+  { action: "raise", label: "Raise budget", dot: "bg-good-solid", text: "text-good" },
+  { action: "trim", label: "Trim budget", dot: "bg-warning-solid", text: "text-warning" },
+] as const;
+
+function Calls({ calls }: { calls: CallItem[] }) {
+  if (calls.length === 0) {
+    return <p className="px-5 py-5 text-sm text-muted">No budget changes today.</p>;
+  }
+  return callGroups.map((group) => {
+    const items = calls.filter((call) => call.rec.action === group.action);
+    if (items.length === 0) return null;
+    return (
+      <section key={group.action} className="border-t border-line first:border-t-0">
+        <h3 className="flex items-center gap-2 px-5 pb-1 pt-4 text-[13px] font-medium text-fg">
+          <span className={`size-2 rounded-full ${group.dot}`} />
+          {group.label}
+          <span className="font-normal text-subtle">{items.length}</span>
+        </h3>
+        <ul className="pb-2">
+          {items.map((call, i) => (
+            <li key={i} className="flex items-start justify-between gap-4 px-5 py-2" title={call.name}>
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="text-sm text-fg [overflow-wrap:anywhere]">{splitName(call.name).title}</span>
+                <span className="text-xs leading-snug text-subtle">{call.rec.reason}</span>
+              </span>
+              <span className={`shrink-0 text-sm font-medium tabular-nums ${group.text}`}>
+                {call.rec.action === "kill" ? "Off" : `${money(call.rec.budgetFrom)} → ${money(call.rec.budgetTo)}`}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  });
+}
+
+const terms = [
+  ["Core", "Everything except Buy Before You Sell."],
+  ["BBYS", "Buy Before You Sell, kept apart because it performs differently."],
+  ["All-in", "Core and BBYS together."],
+  ["CPL", "Cost per lead. Spend divided by leads. Lower is better."],
+  ["ROAS", "Return on ad spend. Revenue divided by spend. At 1.00 the ads earn back what they cost."],
+  ["vs acct", "14-day ROAS next to the account's own ROAS. +20% means 20% better than the account."],
+  ["Hook / hold", "Share of impressions that watched 3 seconds, and share that reached a ThruPlay."],
+  ["Kill gate", "A new ad set spent $100 with no leads, or $150 at a CPL above 1.75x the account."],
+];
+
+function Terms() {
   return (
-    <span className="flex items-center gap-2.5">
-      <span className="grid size-5 place-items-center rounded-md bg-raised text-[11px] font-semibold text-body">{n}</span>
-      {children}
-    </span>
+    <dl className="grid gap-x-8 gap-y-3 px-4 py-4 sm:grid-cols-2">
+      {terms.map(([term, meaning]) => (
+        <div key={term} className="flex flex-col gap-0.5">
+          <dt className="text-[13px] font-medium text-fg">{term}</dt>
+          <dd className="text-[13px] leading-snug text-muted">{meaning}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -625,7 +687,6 @@ export async function LatestBrief() {
     ...b.campaigns.filter((c) => c.recommendation).map((c) => ({ name: c.name, rec: c.recommendation! })),
     ...allAdSets.filter((a) => a.recommendation).map((a) => ({ name: a.name, rec: a.recommendation! })),
   ];
-  const tally = (action: Recommendation["action"]) => calls.filter((c) => c.rec.action === action).length;
   const critical = b.blockers.filter((x) => x.severity === "critical").length;
   const warnings = b.blockers.filter((x) => x.severity === "warning").length;
   const gates = b.adSetsAndCreatives.raiseGates;
@@ -647,20 +708,115 @@ export async function LatestBrief() {
     <Badge>Quiet morning</Badge>
   );
 
-  const nav = [
-    { href: "#kpis", label: "Account" },
-    { href: "#campaigns", label: "Campaigns" },
-    { href: "#adsets", label: "Ad sets" },
-    { href: "#creatives", label: "New creatives" },
-    { href: "#blockers", label: `Blockers · ${b.blockers.length}` },
-    { href: "#summary", label: "Summary" },
-  ];
+  const creatives = b.adSetsAndCreatives.newCreatives;
+  const activeAdSets = allAdSets.filter((a) => a.status === "ACTIVE").length;
+
+  const today = (
+    <div className="flex flex-col gap-4">
+      {critical > 0 ? (
+        <Callout tone="critical" title={plural(critical, "critical issue")}>
+          Look at this before changing budgets. <TabLink to="issues">See issues</TabLink>
+        </Callout>
+      ) : null}
+      <div className="grid items-start gap-4 lg:grid-cols-[1.25fr_1fr]">
+        <Card title="Budget calls" flush>
+          <Calls calls={calls} />
+        </Card>
+        <Card title="Key points">
+          <ul className="flex flex-col gap-3.5">
+            {b.bullets.map((bullet, i) => (
+              <li key={i} className="flex gap-3 text-sm leading-relaxed text-body">
+                <span aria-hidden className="mt-[9px] size-1.5 shrink-0 rounded-full bg-faint" />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{bullet}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </div>
+    </div>
+  );
+
+  const performance = noSheet ? (
+    <Card>
+      <p className="text-sm text-muted">No sheet numbers in this run.</p>
+    </Card>
+  ) : (
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-muted">Last 7 days, {span(b.windows.d7)}. Buy Before You Sell is left out.</p>
+      <KpiTiles brief={b} />
+      <Widget title="Full breakdown" description="Core, BBYS and all-in over 7 days, 14 days and 8 weeks, with funnel rates">
+        <KpiMatrix brief={b} />
+      </Widget>
+      <Widget title="What do these terms mean?">
+        <Terms />
+      </Widget>
+      <Note>
+        7d {span(b.windows.d7)} · 14d {span(b.windows.d14)} · 8w {span(b.windows.baseline)}. *Revenue, revenue per lead and
+        ROAS stop two days earlier (7d {span(b.windows.d7Revenue)}) because newer revenue is still coming in. All-in
+        reconciles to the dashboard.
+      </Note>
+    </div>
+  );
+
+  const campaigns = (
+    <div className="flex flex-col gap-4">
+      <Card flush>
+        <CampaignTable brief={b} />
+      </Card>
+      <Note>
+        Status and budgets from Meta. Spend, leads, CPL and ROAS from the sheet. vs acct compares 14d ROAS with the
+        account&apos;s own ROAS for the same segment. *ROAS stops two days earlier.
+      </Note>
+    </div>
+  );
+
+  const adSets = (
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-muted">
+        {activeAdSets} of {plural(allAdSets.length, "ad set")} active. {gates.eligible} of{" "}
+        {plural(gates.candidates, "raise candidate")} ready.
+        {gates.heldBy[0] ? ` Biggest hold-up: ${gates.heldBy[0].gate}.` : ""}
+      </p>
+      {b.adSetsAndCreatives.groups.map((group) => {
+        const groupCalls = group.adSets.filter((a) => a.recommendation).length;
+        const active = group.adSets.filter((a) => a.status === "ACTIVE").length;
+        return (
+          <Widget
+            key={group.campaignId}
+            title={group.campaignName}
+            description={`${active} of ${plural(group.adSets.length, "ad set")} active`}
+            facts={groupCalls > 0 ? <Badge tone="accent">{plural(groupCalls, "call")}</Badge> : null}
+          >
+            <AdSetTable brief={b} adSets={group.adSets} />
+          </Widget>
+        );
+      })}
+      <Note>
+        Ad sets with a budget call come first. Off ad sets that still spent this window are dimmed. Spend, leads, CPL and
+        ROAS from the sheet; status, budgets, hook and hold from Meta. *ROAS stops two days earlier.
+      </Note>
+    </div>
+  );
+
+  const newCreatives = (
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-muted">Ads created in the last 7 days.</p>
+      <Card flush={creatives.length > 0}>
+        {creatives.length === 0 ? (
+          <p className="text-sm text-muted">No new ads this week.</p>
+        ) : (
+          <CreativeTable creatives={creatives} />
+        )}
+      </Card>
+      <Note>Spend, leads and CPL from the sheet. Status, hook and hold from Meta.</Note>
+    </div>
+  );
 
   return (
     <>
       <PageHeader
-        eyebrow={b.account.name ?? row.clientName}
-        title="Morning brief"
+        eyebrow="Morning brief"
+        title={b.account.name ?? row.clientName}
         description={`Data through ${longDay(b.asOf)} · Ran ${ranAt}`}
         aside={
           <>
@@ -683,157 +839,30 @@ export async function LatestBrief() {
         >
           {noSheet
             ? "Spend, leads, CPL and ROAS come from the sheet, so those columns are empty and there are no budget calls. Meta status, budgets, disapprovals, hook and hold are still current."
-            : "See Errors and blockers below for what was missing."}
+            : "The Issues tab says what was missing."}
         </Callout>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="flex flex-col gap-1 rounded-xl border border-line bg-surface px-4 py-3.5">
-          <span className="text-[13px] text-muted">Budget calls today</span>
-          <span className="text-2xl font-semibold text-fg">{calls.length}</span>
-          <span className="text-xs text-subtle">
-            {calls.length === 0 ? "Nothing to change" : `${tally("raise")} raise · ${tally("trim")} trim · ${tally("kill")} kill`}
-          </span>
-        </div>
-        <div className="flex flex-col gap-1 rounded-xl border border-line bg-surface px-4 py-3.5">
-          <span className="text-[13px] text-muted">Needs attention</span>
-          <span className="text-2xl font-semibold text-fg">{critical + warnings}</span>
-          <span className="text-xs text-subtle">
-            <span className={critical ? "text-critical" : ""}>{critical} critical</span> · {warnings} {warnings === 1 ? "warning" : "warnings"}
-          </span>
-        </div>
-        <div className="flex flex-col gap-1 rounded-xl border border-line bg-surface px-4 py-3.5">
-          <span className="text-[13px] text-muted">Raise candidates</span>
-          <span className="text-2xl font-semibold text-fg">
-            {gates.eligible}
-            <span className="text-base font-normal text-subtle"> of {gates.candidates} cleared</span>
-          </span>
-          <span className="truncate text-xs text-subtle">
-            {gates.heldBy[0] ? `Most held by: ${gates.heldBy[0].gate}` : "No gate held a candidate"}
-          </span>
-        </div>
-      </div>
-
-      <nav className="sticky top-0 z-20 -mx-2 flex gap-1 overflow-x-auto border-b border-line bg-canvas/85 px-2 py-2 backdrop-blur">
-        {nav.map((item) => (
-          <a
-            key={item.href}
-            href={item.href}
-            className="whitespace-nowrap rounded-md px-3 py-1.5 text-[13px] text-muted transition hover:bg-raised hover:text-fg"
-          >
-            {item.label}
-          </a>
-        ))}
-      </nav>
-
-      <Card
-        id="kpis"
-        title={<SectionTitle n={1}>Account KPIs</SectionTitle>}
-        description={`Tiles are core, last 7 days (${span(b.windows.d7)}). Core leaves out Buy Before You Sell; all-in reconciles to the dashboard.`}
-        flush
-      >
-        {noSheet ? (
-          <p className="px-5 py-5 text-sm text-muted">No sheet numbers in this run.</p>
-        ) : (
-          <div className="flex flex-col gap-5 p-5">
-            <KpiTiles brief={b} />
-            <div className="overflow-hidden rounded-xl border border-line">
-              <KpiMatrix brief={b} />
-            </div>
-            <p className="text-xs leading-relaxed text-subtle">
-              7d {span(b.windows.d7)} · 14d {span(b.windows.d14)} · 8w {span(b.windows.baseline)}. *Revenue, revenue per
-              lead and ROAS stop two days earlier (7d {span(b.windows.d7Revenue)}) because newer revenue is still coming in.
-            </p>
-          </div>
-        )}
-      </Card>
-
-      <Card
-        id="campaigns"
-        title={<SectionTitle n={2}>Campaigns</SectionTitle>}
-        description="Status and budgets from Meta. Spend, leads, CPL and ROAS from the sheet. vs acct compares 14d ROAS with the account's own ROAS for the same segment."
-        flush
-      >
-        <CampaignTable brief={b} />
-      </Card>
-
-      <section id="adsets" className="flex scroll-mt-20 flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-[15px] font-semibold text-fg">
-            <SectionTitle n={3}>Ad sets and new creatives</SectionTitle>
-          </h2>
-          <p className="text-[13px] text-muted">
-            One table per campaign. Hook is 3-second plays over impressions and hold is ThruPlays over impressions, both
-            from Meta for the last 7 days. Off ad sets that still spent this window are dimmed.
-          </p>
-        </div>
-        {b.adSetsAndCreatives.groups.map((group) => {
-          const groupCalls = group.adSets.filter((a) => a.recommendation).length;
-          const active = group.adSets.filter((a) => a.status === "ACTIVE").length;
-          return (
-            <Card
-              key={group.campaignId}
-              title={<span className="[overflow-wrap:anywhere]">{group.campaignName}</span>}
-              description={`${active} active of ${group.adSets.length} ad sets`}
-              action={groupCalls > 0 ? <Badge tone="accent">{groupCalls} {groupCalls === 1 ? "call" : "calls"}</Badge> : null}
-              flush
-            >
-              <AdSetTable brief={b} adSets={group.adSets} />
-            </Card>
-          );
-        })}
-        <Card
-          id="creatives"
-          title="New creatives"
-          description="Ads created in the last 7 days. Spend, leads and CPL from the sheet; status, hook and hold from Meta."
-          flush
-        >
-          {b.adSetsAndCreatives.newCreatives.length === 0 ? (
-            <p className="px-5 py-5 text-sm text-muted">No new ads this week.</p>
-          ) : (
-            <CreativeTable creatives={b.adSetsAndCreatives.newCreatives} />
-          )}
-        </Card>
-      </section>
-
-      <Card id="blockers" title={<SectionTitle n={4}>Errors and blockers</SectionTitle>} flush>
-        <Blockers blockers={b.blockers} />
-      </Card>
-
-      <Card id="summary" title={<SectionTitle n={5}>Summary</SectionTitle>} flush>
-        <div className="grid gap-0 lg:grid-cols-[1.2fr_1fr]">
-          <ol className="flex flex-col gap-3 px-5 py-5">
-            {b.bullets.map((bullet, i) => (
-              <li key={i} className="flex gap-3 text-[15px] leading-relaxed text-fg">
-                <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-raised text-[11px] font-semibold text-muted">
-                  {i + 1}
-                </span>
-                <span>{bullet}</span>
-              </li>
-            ))}
-          </ol>
-          <div className="flex flex-col gap-3 border-t border-line px-5 py-5 lg:border-l lg:border-t-0">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-subtle">Calls to make</p>
-            {calls.length === 0 ? (
-              <p className="text-sm text-muted">No budget changes today.</p>
-            ) : (
-              <ul className="flex flex-col gap-3">
-                {calls.map((call, i) => (
-                  <li key={i} className="flex flex-col gap-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <CallChip rec={call.rec} />
-                      <span className="text-sm font-medium text-fg [overflow-wrap:anywhere]">
-                        {splitName(call.name).title}
-                      </span>
-                    </div>
-                    <span className="text-xs leading-snug text-muted">{call.rec.reason}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
-      </Card>
+      <BriefTabs
+        tabs={[
+          { id: "today", label: "Today", count: calls.length, panel: today },
+          { id: "performance", label: "Performance", panel: performance },
+          { id: "campaigns", label: "Campaigns", panel: campaigns },
+          { id: "adsets", label: "Ad sets", panel: adSets },
+          { id: "creatives", label: "Creatives", panel: newCreatives },
+          {
+            id: "issues",
+            label: "Issues",
+            count: critical + warnings,
+            tone: critical > 0 ? "critical" : "warning",
+            panel: (
+              <Card flush>
+                <Blockers blockers={b.blockers} />
+              </Card>
+            ),
+          },
+        ]}
+      />
     </>
   );
 }

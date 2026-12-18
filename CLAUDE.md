@@ -47,10 +47,12 @@ lib/periscope                sheet rows
 lib/meta                     read-only Graph calls
 lib/brief                    facts (all numbers, in code), judge (Claude), run, store, schema
 app/app/brief-view.tsx       latest brief on /app
+app/app/brief-tabs.tsx       brief tabs, kept in the URL as ?tab=
+app/app/widget.tsx           collapsible card
 lib/db                       clients, briefs, brief_state
 ```
 
-`/` and `/login` are public. `/app` requires a user in the database. Super admins invite any role (including super admin). Admins invite members. You can only remove people below your role; same or higher stays. An invite link is `/invite/[token]`. Cron stays behind `CRON_SECRET`. People are not stored in env vars.
+`/` and `/login` are public. `/app` requires a user in the database. `/app/setup` is for super admins only. Super admins invite any role (including super admin). Admins invite members. You can only remove people below your role; same or higher stays. An invite link is `/invite/[token]`. Cron stays behind `CRON_SECRET`. People are not stored in env vars.
 
 Secrets stay in `.env` locally and in Railway env in production. Do not commit `.env`.
 

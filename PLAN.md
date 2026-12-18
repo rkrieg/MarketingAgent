@@ -18,7 +18,7 @@ Read-only. Recommendations stay in the brief. This job does not edit Meta.
 - Compare ROAS to this account's own ROAS over the same window.
 - Trim on CPL. Raise on ROAS. 3-day cooldown, 20% cap on a raise, 100 lifetime leads before a raise, and a 50% defensibility check so one day cannot carry the call.
 - New ad sets use a kill ladder until they mature. Gate 1: $100 and zero leads. Gate 2: $150 and CPL above 1.75x the account. No ROAS gate.
-- Five sections, this order: account KPIs, campaigns, ad sets plus new creatives, errors and blockers, then at most six bullets.
+- Five sections, this order: account KPIs, campaigns, ad sets plus new creatives, errors and blockers, then at most six bullets. On the dashboard each section is a tab, and the budget calls and bullets come first as Today.
 - Slack only when someone should act, or the run failed. A quiet morning sends nothing.
 - Hidden state carries budgets, kill conditions, and open items into the next run. The UI does not show it.
 - Each run also checks that the sheet refreshed, that yesterday's recommendations were actually made, and that nothing else changed on its own.

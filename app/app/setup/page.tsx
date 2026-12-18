@@ -9,7 +9,7 @@ async function Setup() {
   await connection();
   const user = await currentUser();
   if (!user) redirect("/login");
-  if (user.role === "member") redirect("/app");
+  if (user.role !== "super_admin") redirect("/app");
 
   const items = envChecklist();
   const required = items.filter((item) => !item.optional);

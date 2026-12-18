@@ -19,7 +19,7 @@ async function SidebarBody() {
   const user = await currentUser();
   if (!user) redirect("/login");
 
-  const items = user.role === "member" ? baseNav : [...baseNav, { href: "/app/setup", label: "Setup", icon: "setup" } as const];
+  const items = user.role === "super_admin" ? [...baseNav, { href: "/app/setup", label: "Setup", icon: "setup" } as const] : baseNav;
 
   return (
     <>

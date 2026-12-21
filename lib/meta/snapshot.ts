@@ -114,31 +114,30 @@ export async function readMetaAccount(): Promise<MetaAccount> {
 export async function readMetaSnapshot(windows: { d7: Range; d14: Range }): Promise<MetaSnapshot> {
   const account = metaAccountPath();
 
-  const [campaigns, adSets, ads, adInsights, daily] = await Promise.all([
-    metaGetAll<RawBudgetObject>(`${account}/campaigns`, {
-      fields: "id,name,effective_status,daily_budget,lifetime_budget,created_time,updated_time",
-      filtering: statusFilter(["ACTIVE", "IN_PROCESS", "WITH_ISSUES"]),
-    }),
-    metaGetAll<RawAdSet>(`${account}/adsets`, {
-      fields:
-        "id,name,campaign_id,effective_status,daily_budget,lifetime_budget,created_time,updated_time,learning_stage_info",
-      filtering: statusFilter(["ACTIVE", "IN_PROCESS", "WITH_ISSUES"]),
-    }),
-    metaGetAll<RawAd>(`${account}/ads`, {
-      fields: "id,name,adset_id,campaign_id,effective_status,created_time,ad_review_feedback,issues_info",
-      filtering: statusFilter(["ACTIVE", "IN_PROCESS", "WITH_ISSUES", "PENDING_REVIEW", "DISAPPROVED"]),
-    }),
-    metaGetAll<RawAdInsight>(`${account}/insights`, {
-      level: "ad",
-      time_range: timeRange(windows.d7),
-      fields: "ad_id,adset_id,impressions,actions,video_thruplay_watched_actions",
-    }),
-    metaGetAll<{ date_start: string; spend?: string }>(`${account}/insights`, {
-      time_range: timeRange(windows.d14),
-      time_increment: "1",
-      fields: "spend",
-    }),
-  ]);
+  // One at a time. Sending these together trips Meta's call limit sooner.
+  const campaigns = await metaGetAll<RawBudgetObject>(`${account}/campaigns`, {
+    fields: "id,name,effective_status,daily_budget,lifetime_budget,created_time,updated_time",
+    filtering: statusFilter(["ACTIVE", "IN_PROCESS", "WITH_ISSUES"]),
+  });
+  const adSets = await metaGetAll<RawAdSet>(`${account}/adsets`, {
+    fields:
+      "id,name,campaign_id,effective_status,daily_budget,lifetime_budget,created_time,updated_time,learning_stage_info",
+    filtering: statusFilter(["ACTIVE", "IN_PROCESS", "WITH_ISSUES"]),
+  });
+  const ads = await metaGetAll<RawAd>(`${account}/ads`, {
+    fields: "id,name,adset_id,campaign_id,effective_status,created_time,ad_review_feedback,issues_info",
+    filtering: statusFilter(["ACTIVE", "IN_PROCESS", "WITH_ISSUES", "PENDING_REVIEW", "DISAPPROVED"]),
+  });
+  const adInsights = await metaGetAll<RawAdInsight>(`${account}/insights`, {
+    level: "ad",
+    time_range: timeRange(windows.d7),
+    fields: "ad_id,adset_id,impressions,actions,video_thruplay_watched_actions",
+  });
+  const daily = await metaGetAll<{ date_start: string; spend?: string }>(`${account}/insights`, {
+    time_range: timeRange(windows.d14),
+    time_increment: "1",
+    fields: "spend",
+  });
 
   const toCampaign = (raw: RawBudgetObject): MetaCampaign => ({
     id: raw.id,

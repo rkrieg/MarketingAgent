@@ -12,6 +12,37 @@ function requireMetaEnv() {
   return { token, accountId, version };
 }
 
+type MetaError = { message?: string; code?: number; is_transient?: boolean };
+
+// Too many calls. On Meta's development tier the block lasts about five minutes.
+const LIMIT_CODES = new Set([4, 17, 32, 613, 80000, 80004]);
+const LIMIT_WAITS_MS = [30_000, 330_000];
+const OUTAGE_WAITS_MS = [5_000, 15_000];
+
+function retryWaits(status: number, error?: MetaError) {
+  if (LIMIT_CODES.has(error?.code ?? -1)) return LIMIT_WAITS_MS;
+  if (status >= 500 || error?.is_transient) return OUTAGE_WAITS_MS;
+  return [];
+}
+
+// GET only. Waits and tries again when Meta is busy, so one refusal does not cost the day's brief.
+async function getJson<T>(url: string | URL, token: string): Promise<T> {
+  for (let attempt = 0; ; attempt += 1) {
+    const response = await fetch(url, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+    const body = (await response.json().catch(() => ({}))) as { error?: MetaError };
+    if (response.ok) return body as T;
+
+    const wait = retryWaits(response.status, body.error)[attempt];
+    if (wait === undefined) {
+      throw new Error(body.error?.message || `Meta request failed (${response.status})`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, wait));
+  }
+}
+
 // Read-only. Use this for budgets, status, learning stage, disapprovals,
 // hook rate, and hold rate. Spend and ROAS come from the Periscope sheet.
 export async function metaGet<T>(path: string, params: Record<string, string> = {}) {
@@ -22,17 +53,7 @@ export async function metaGet<T>(path: string, params: Record<string, string> = 
     url.searchParams.set(key, value);
   }
 
-  const response = await fetch(url, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
-  });
-  const body = (await response.json()) as { error?: { message?: string } };
-
-  if (!response.ok) {
-    throw new Error(body.error?.message || `Meta request failed (${response.status})`);
-  }
-
-  return body as T;
+  return getJson<T>(url, token);
 }
 
 type Page<T> = { data?: T[]; paging?: { next?: string } };
@@ -48,15 +69,7 @@ export async function metaGetAll<T>(path: string, params: Record<string, string>
     const next = page.paging?.next;
     if (!next || i + 1 >= maxPages) break;
 
-    const response = await fetch(next, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
-    });
-    const body = (await response.json()) as Page<T> & { error?: { message?: string } };
-    if (!response.ok) {
-      throw new Error(body.error?.message || `Meta request failed (${response.status})`);
-    }
-    page = body;
+    page = await getJson<Page<T>>(next, token);
   }
 
   return out;

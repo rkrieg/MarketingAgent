@@ -34,6 +34,9 @@ yarn-error.log*
 .env*
 !.env.example
 
+# google service account key files
+gen-lang-client-*.json
+
 # vercel
 .vercel
 

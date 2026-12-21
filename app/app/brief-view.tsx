@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { dayIn, daysBetween } from "@/lib/brief/dates";
 import { listBriefDays, loadDayCalls, type HistoryCall, type HistoryDay } from "@/lib/brief/history";
+import { defaultRules, type Rules } from "@/lib/brief/rules";
 import { briefById } from "@/lib/brief/store";
 import type { AdSetRow, Blocker, Brief, CampaignRow, CreativeRow, Kpi, Recommendation } from "@/lib/brief/schema";
 import { currentUser } from "./current-user";
@@ -615,7 +616,7 @@ function FollowUp({ previous }: { previous: HistoryDay }) {
   );
 }
 
-const terms = [
+const termsFor = (rules: Rules) => [
   ["Core", "Everything except Buy Before You Sell."],
   ["BBYS", "Buy Before You Sell, kept apart because it performs differently."],
   ["All-in", "Core and BBYS together."],
@@ -623,13 +624,13 @@ const terms = [
   ["ROAS", "Return on ad spend. Revenue divided by spend. At 1.00 the ads earn back what they cost."],
   ["vs acct", "14-day ROAS next to the account's own ROAS. +20% means 20% better than the account."],
   ["Hook / hold", "Share of impressions that watched 3 seconds, and share that reached a ThruPlay."],
-  ["Kill gate", "An ad set spent $100 without ever getting a lead, or a new one spent $150 at a CPL above 1.75x the account."],
+  ["Kill gate", `An ad set spent $${rules.killNoLeadSpend} with no leads, or a new one spent $${rules.killHighCplSpend} at a CPL above ${rules.killHighCplMultiple}x the account.`],
 ];
 
-function Terms() {
+function Terms({ rules }: { rules: Rules }) {
   return (
     <dl className="grid gap-x-8 gap-y-3 px-4 py-4 sm:grid-cols-2">
-      {terms.map(([term, meaning]) => (
+      {termsFor(rules).map(([term, meaning]) => (
         <div key={term} className="flex flex-col gap-0.5">
           <dt className="text-[13px] font-medium text-fg">{term}</dt>
           <dd className="text-[13px] leading-snug text-muted">{meaning}</dd>
@@ -758,7 +759,7 @@ export async function BriefPageBody({ searchParams }: { searchParams: Promise<Re
         <KpiMatrix brief={b} />
       </Widget>
       <Widget title="What do these terms mean?">
-        <Terms />
+        <Terms rules={b.rules ?? defaultRules} />
       </Widget>
       <Note>
         7d {span(b.windows.d7)} · 14d {span(b.windows.d14)} · 8w {span(b.windows.baseline)}. *Revenue, revenue per lead and

@@ -3,8 +3,9 @@ import { readPeriscope } from "@/lib/periscope/client";
 import type { PeriscopeData } from "@/lib/periscope/parse";
 import { notifySlack } from "@/lib/slack/notify";
 import { briefWindows, dayIn } from "./dates";
-import { buildFacts, money, rules, type Facts } from "./facts";
+import { buildFacts, money, type Facts } from "./facts";
 import { judge, type Judgment } from "./judge";
+import { loadRules } from "./rule-store";
 import { briefSchema, type Blocker, type Brief, type BriefState, type Recommendation } from "./schema";
 import { ensureClient, loadState, markNotified, saveBrief, saveState } from "./store";
 
@@ -27,6 +28,7 @@ type Target = {
 
 // Claude's calls only stand if the rules allow them. Kill ladder hits are added even if Claude skipped one.
 export function applyJudgment(facts: Facts, judgment: Judgment, previous: BriefState | null = null) {
+  const { rules } = facts;
   const targets = new Map<string, Target>();
   for (const c of facts.campaigns) {
     targets.set(c.id, {
@@ -109,7 +111,7 @@ export function applyJudgment(facts: Facts, judgment: Judgment, previous: BriefS
         dropped.push(`raise ${target.name}: not eligible`);
         continue;
       }
-      const to = Math.floor(Math.min(rec.budgetTo, from * (1 + rules.raiseCap)));
+      const to = Math.floor(Math.min(rec.budgetTo, (from * (100 + rules.raiseCapPct)) / 100));
       if (to <= from) {
         dropped.push(`raise ${target.name}: budgetTo not above current`);
         continue;
@@ -140,8 +142,8 @@ export function applyJudgment(facts: Facts, judgment: Judgment, previous: BriefS
         budgetTo: null,
         reason:
           a.killGate === "gate1"
-            ? "Kill ladder gate 1: $100 spent with zero leads."
-            : "Kill ladder gate 2: $150 spent with CPL above 1.75x account.",
+            ? `Spent over ${money(rules.killNoLeadSpend)} with no leads.`
+            : `Spent over ${money(rules.killHighCplSpend)} with leads costing more than ${rules.killHighCplMultiple}x the account average.`,
       });
     }
   }
@@ -180,6 +182,7 @@ export async function runBrief(
 
   const client = await ensureClient(account.name);
   const previous = await loadState(client.id);
+  const rules = await loadRules(client.id);
   const today = dayIn(account.timezone);
   const windows = briefWindows(today);
 
@@ -204,7 +207,7 @@ export async function runBrief(
     sourceErrors.push({ severity: "critical", text: `Meta did not answer: ${errorText(metaResult.reason)}` });
   }
 
-  const facts = buildFacts({ windows, account, periscope, meta, previous, sourceErrors });
+  const facts = buildFacts({ windows, account, periscope, meta, previous, sourceErrors, rules });
 
   let judgment: Judgment | null = null;
   let judgeError: string | null = null;

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { rulesSchema } from "./rules";
 
 // Five sections, fixed order. Bullets stay at six or fewer.
 // notify is true only when a person should act, or the run failed.
@@ -160,6 +161,8 @@ export const briefSchema = z.object({
   // 5. At most six bullets.
   bullets: z.array(z.string()).max(6),
   notify: z.boolean(),
+  // The budget rules this run used. Missing on briefs saved before rules could be changed.
+  rules: rulesSchema.optional(),
 });
 
 export type Brief = z.infer<typeof briefSchema>;

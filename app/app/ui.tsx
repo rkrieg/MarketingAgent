@@ -37,14 +37,14 @@ export function Card({
   title?: ReactNode;
   description?: ReactNode;
   action?: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
   flush?: boolean;
   id?: string;
 }) {
   return (
     <section id={id} className="scroll-mt-20 rounded-xl border border-line bg-surface">
       {title ? (
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
+        <div className={`flex flex-wrap items-start justify-between gap-3 px-5 py-4 ${children ? "border-b border-line" : ""}`}>
           <div className="flex min-w-0 flex-col gap-1">
             <h2 className="text-[15px] font-semibold text-fg">{title}</h2>
             {description ? <p className="text-[13px] leading-relaxed text-muted">{description}</p> : null}
@@ -52,7 +52,7 @@ export function Card({
           {action}
         </div>
       ) : null}
-      <div className={flush ? `overflow-hidden rounded-b-[11px] ${title ? "" : "rounded-t-[11px]"}` : "p-5"}>{children}</div>
+      {children ? <div className={flush ? `overflow-hidden rounded-b-[11px] ${title ? "" : "rounded-t-[11px]"}` : "p-5"}>{children}</div> : null}
     </section>
   );
 }

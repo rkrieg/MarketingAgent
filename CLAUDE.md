@@ -49,13 +49,16 @@ lib/brief                    facts (all numbers, in code), judge (Claude), run, 
 app/app/brief-view.tsx       one brief on /app, the latest or ?date=
 app/app/history              every recommendation, with filters
 lib/brief/history.ts         one brief per day, and what was done after
+app/app/rules                budget rules, editable by admins
+lib/brief/rules.ts           rule limits and defaults
+lib/brief/rule-store.ts      saved rules and their change log
 lib/brief/outcomes.ts        was a call made? shared by the run and History
 app/app/brief-tabs.tsx       brief tabs, kept in the URL as ?tab=
 app/app/widget.tsx           collapsible card
-lib/db                       clients, briefs, brief_state
+lib/db                       clients, briefs, brief_state, rule_changes
 ```
 
-`/` and `/login` are public. `/app` requires a user in the database. `/app/setup` is for super admins only. Super admins invite any role (including super admin). Admins invite members. You can only remove people below your role; same or higher stays. An invite link is `/invite/[token]`. Cron stays behind `CRON_SECRET`. People are not stored in env vars.
+`/` and `/login` are public. `/app` requires a user in the database. `/app/setup` is for super admins only. Super admins invite any role (including super admin). Admins invite members. Admins and super admins change the budget rules; members only read them. You can only remove people below your role; same or higher stays. An invite link is `/invite/[token]`. Cron stays behind `CRON_SECRET`. People are not stored in env vars.
 
 Secrets stay in `.env` locally and in Railway env in production. Do not commit `.env`.
 

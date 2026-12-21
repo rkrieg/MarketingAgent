@@ -3,6 +3,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { claudeModel, getClaude } from "@/lib/claude";
 import type { Facts } from "./facts";
+import type { Rules } from "./rules";
 import type { BriefState } from "./schema";
 
 // Claude reads numbers computed in code and makes the calls. It never computes spend, CPL, or ROAS.
@@ -30,7 +31,8 @@ export const judgmentSchema = z.object({
 
 export type Judgment = z.infer<typeof judgmentSchema>;
 
-const system = `You write the morning Meta ads brief for an ad agency account. The brief replaces a person's morning review. It is read-only: you recommend, a person acts. Never ask a question.
+// The numbers in the rules come from what is saved on /app/rules, so Claude never argues for an old limit.
+const systemFor = (rules: Rules) => `You write the morning Meta ads brief for an ad agency account. The brief replaces a person's morning review. It is read-only: you recommend, a person acts. Never ask a question.
 
 You get FACTS as JSON. Every number in FACTS was computed in code from two sources that are never blended:
 - Periscope sheet: spend, leads, revenue, CPL, RPL, ROAS, funnel rates.
@@ -42,11 +44,11 @@ Windows: 7d and 14d end yesterday. Spend, leads, CPL use the full window. ROAS a
 ROAS comparisons are always relative to the account's own ROAS over the same window (roasVsAccount: 1.2 means 20% above account). No fixed floor.
 
 Budget rules. The object that owns the budget has "checks" (ABO ad set, or CBO campaign):
-- Raise on ROAS. Only when checks.raiseEligible is true. budgetTo at most 20% above the current dailyBudget. Revenue has a long tail: a missing big sale is a bad reason to cut, a present one is a fine reason to scale.
+- Raise on ROAS. Only when checks.raiseEligible is true. budgetTo at most ${rules.raiseCapPct}% above the current dailyBudget. Revenue has a long tail: a missing big sale is a bad reason to cut, a present one is a fine reason to scale.
 - Trim on CPL. Only when checks.trimEligible is true. budgetTo below the current dailyBudget.
-- 3-day cooldown, 100 lifetime leads before a raise, and the 50% defensibility check are already applied in raiseEligible / trimEligible. You may still hold an eligible one if the facts give you a reason; say why in a bullet only if it matters.
-- Ad sets that are new (isNew) or have never had a lead use the kill ladder, not raise or trim. killGate "gate1" means $100 spent with zero leads. "gate2" means $150 spent with CPL above 1.75x account CPL. No ROAS gate. Recommend "kill" (budgetTo null) for every ad set with a killGate.
-- An ad set where every ad is rejected is never raised. Buy Before You Sell is never raised for now: say its spend stays where it is, not that it should grow.
+- The ${rules.cooldownDays}-day cooldown, ${rules.raiseMinLeads} lifetime leads before a raise, and the check that no single day carries more than ${rules.topDayPct}% are already applied in raiseEligible / trimEligible. You may still hold an eligible one if the facts give you a reason; say why in a bullet only if it matters.
+- Ad sets that are new (isNew)${rules.killNeverLead ? " or have never had a lead" : ""} use the kill ladder, not raise or trim. killGate "gate1" means $${rules.killNoLeadSpend} spent with zero leads. "gate2" means $${rules.killHighCplSpend} spent with CPL above ${rules.killHighCplMultiple}x account CPL. No ROAS gate. Recommend "kill" (budgetTo null) for every ad set with a killGate.
+- An ad set where every ad is rejected is never raised.${rules.bbysRaises ? "" : " Buy Before You Sell is never raised for now: say its spend stays where it is, not that it should grow."}
 - targetId is the id of the campaign or ad set that owns the budget, exactly as in FACTS.
 
 Each recommendation "reason" is one short plain sentence with the deciding numbers, e.g. "14d ROAS 1.4x account on 180 lifetime leads, cooldown clear."
@@ -59,7 +61,7 @@ Writing: bullets, blockers, reasons and open items are read by the media buyer, 
 
 notify: true only if a person should act today (any recommendation, or a critical blocker). A quiet morning is false.
 
-killConditions: for each ad set still on the ladder, the condition that would kill it next (e.g. "Kill if spend reaches $150 with CPL above $X"). X is that ad set's gate2Cpl from FACTS.
+killConditions: for each ad set still on the ladder, the condition that would kill it next (e.g. "Kill if spend reaches $${rules.killHighCplSpend} with CPL above $X"). X is that ad set's gate2Cpl from FACTS.
 openItems: short notes the next run should check (things to watch, follow-ups). At most eight. Carry forward PREVIOUS_STATE.openItems that still apply.`;
 
 function compact(facts: Facts) {
@@ -89,7 +91,7 @@ export async function judge(facts: Facts, previous: BriefState | null, today: st
       effort: "high",
       format: zodOutputFormat(judgmentSchema),
     },
-    system,
+    system: systemFor(facts.rules),
     messages: [
       {
         role: "user",

@@ -44,6 +44,10 @@ export function canRemoveUser(actor: { id: string; role: Role }, target: { id: s
   return roleRank[actor.role] > roleRank[target.role];
 }
 
+export function canEditRules(role: Role) {
+  return roleRank[role] >= roleRank.admin;
+}
+
 export function canCancelInvite(actor: { role: Role }, invite: { role: Role }) {
   return rolesYouCanInvite(actor.role).includes(invite.role);
 }

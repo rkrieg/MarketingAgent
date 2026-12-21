@@ -55,3 +55,15 @@ export const briefState = pgTable("brief_state", {
   payload: jsonb("payload").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
+
+// Budget rules set on /app/rules. One row per save: the newest is in force, the rest is the change log.
+// changedBy is an email, not a reference, so the log outlives a removed person.
+export const ruleChanges = pgTable("rule_changes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  clientId: uuid("client_id")
+    .notNull()
+    .references(() => clients.id),
+  rules: jsonb("rules").notNull(),
+  changedBy: text("changed_by").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});

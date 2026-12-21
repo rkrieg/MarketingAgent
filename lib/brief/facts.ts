@@ -2,6 +2,7 @@ import { funnelRates, type PeriscopeData, type PeriscopeRow } from "@/lib/perisc
 import type { MetaAccount, MetaAd, MetaAdSet, MetaCampaign, MetaSnapshot } from "@/lib/meta/snapshot";
 import { addDays, dayIn, daysBetween, inRange, type Range, type Windows } from "./dates";
 import { outcomeState } from "./outcomes";
+import type { Rules } from "./rules";
 import type {
   AdSetRow,
   Blocker,
@@ -15,20 +16,8 @@ import type {
 
 // Every number in the brief is computed here, in code. Claude only judges.
 
-export const rules = {
-  cooldownDays: 3,
-  raiseCap: 0.2,
-  raiseMinLifetimeLeads: 100,
-  defensibilityShare: 0.5,
-  newAdSetDays: 14,
-  gate1Spend: 100,
-  gate2Spend: 150,
-  gate2CplMultiple: 1.75,
-  // Held until Renny says he wants them. BBYS earns well under $1 for each $1 spent.
-  bbysRaises: false,
-  sheetShortMinDollars: 25,
-  sheetShortShare: 0.03,
-};
+// Checks on the data itself. The budget rules are in ./rules and can be changed on /app/rules.
+const sheetShort = { minDollars: 25, share: 0.03 };
 
 const BBYS = /buy\s*before\s*you\s*sell|\bbbys\b/i;
 
@@ -139,14 +128,16 @@ export type FactsInput = {
   meta: MetaSnapshot | null;
   previous: BriefState | null;
   sourceErrors: Blocker[];
+  rules: Rules;
 };
 
-export type Facts = Omit<Brief, "bullets" | "notify" | "status"> & {
+export type Facts = Omit<Brief, "bullets" | "notify" | "status" | "rules"> & {
+  rules: Rules;
   nextBudgets: BriefState["budgets"];
 };
 
 export function buildFacts(input: FactsInput): Facts {
-  const { windows: w, account, periscope, meta, previous } = input;
+  const { windows: w, account, periscope, meta, previous, rules } = input;
   const tz = account.timezone;
   const rows = (periscope?.rows ?? []).filter((row) => row.date <= w.yesterday);
   const funnel = periscope?.funnelAvailable ?? [];
@@ -253,13 +244,15 @@ export function buildFacts(input: FactsInput): Facts {
     const last = lastChange(object);
     const cooldownClear = !last || daysBetween(last, w.today) >= rules.cooldownDays;
     const roasVsAccount = round(ratio(d14.roas, acct14.roas), 3);
+    const cooldown = `${rules.cooldownDays}-day cooldown`;
+    const topDay = rules.topDayPct === 50 ? "half" : `${rules.topDayPct}% of`;
 
     const raiseCandidate = roasVsAccount !== null && roasVsAccount > 1;
     const raiseBlocked: string[] = [];
-    if (lifetimeLeads < rules.raiseMinLifetimeLeads) raiseBlocked.push("under 100 lifetime leads");
-    if (!cooldownClear) raiseBlocked.push("3-day cooldown");
-    if (topDayShare(unitRows, w.d14Revenue, (row) => row.revenue) > rules.defensibilityShare) {
-      raiseBlocked.push("one day carries over half the revenue");
+    if (lifetimeLeads < rules.raiseMinLeads) raiseBlocked.push(`under ${rules.raiseMinLeads} lifetime leads`);
+    if (!cooldownClear) raiseBlocked.push(cooldown);
+    if (topDayShare(unitRows, w.d14Revenue, (row) => row.revenue) > rules.topDayPct / 100) {
+      raiseBlocked.push(`one day carries over ${topDay} the revenue`);
     }
     if (!object.dailyBudget) raiseBlocked.push("no daily budget here");
     if (rejectedAdSets.has(object.id)) raiseBlocked.push("every ad in it is rejected");
@@ -267,9 +260,9 @@ export function buildFacts(input: FactsInput): Facts {
 
     const trimCandidate = cplAbove(d7, acct7) && cplAbove(d14, acct14);
     const trimBlocked: string[] = [];
-    if (!cooldownClear) trimBlocked.push("3-day cooldown");
-    if (topDayShare(unitRows, w.d14, (row) => row.spend) > rules.defensibilityShare) {
-      trimBlocked.push("one day carries over half the spend");
+    if (!cooldownClear) trimBlocked.push(cooldown);
+    if (topDayShare(unitRows, w.d14, (row) => row.spend) > rules.topDayPct / 100) {
+      trimBlocked.push(`one day carries over ${topDay} the spend`);
     }
     if (!object.dailyBudget) trimBlocked.push("no daily budget here");
 
@@ -368,15 +361,15 @@ export function buildFacts(input: FactsInput): Facts {
     const lifetimeSpend = unitRows.reduce((sum, row) => sum + row.spend, 0);
     const lifetimeLeads = unitRows.reduce((sum, row) => sum + row.leads, 0);
     const accountCpl = accountKpi[segment]["14d"].cpl;
-    // An ad set matures on its first lead. One that never had any stays on the kill ladder at any age.
-    const onLadder = isNew || (unitRows.length > 0 && lifetimeLeads === 0);
+    // An ad set matures on its first lead. One that never had any can stay on the kill ladder at any age.
+    const onLadder = isNew || (rules.killNeverLead && unitRows.length > 0 && lifetimeLeads === 0);
     let killGate: AdSetRow["killGate"] = null;
     if (onLadder && active && periscope) {
-      if (lifetimeSpend >= rules.gate1Spend && lifetimeLeads === 0) killGate = "gate1";
+      if (lifetimeSpend >= rules.killNoLeadSpend && lifetimeLeads === 0) killGate = "gate1";
       else if (
-        lifetimeSpend >= rules.gate2Spend &&
+        lifetimeSpend >= rules.killHighCplSpend &&
         accountCpl &&
-        lifetimeSpend / Math.max(lifetimeLeads, 1) > rules.gate2CplMultiple * accountCpl
+        lifetimeSpend / Math.max(lifetimeLeads, 1) > rules.killHighCplMultiple * accountCpl
       ) {
         killGate = "gate2";
       }
@@ -395,7 +388,7 @@ export function buildFacts(input: FactsInput): Facts {
       ageDays,
       isNew,
       killGate,
-      gate2Cpl: onLadder && accountCpl ? round(rules.gate2CplMultiple * accountCpl) : null,
+      gate2Cpl: onLadder && accountCpl ? round(rules.killHighCplMultiple * accountCpl) : null,
       d7,
       d14,
       baseline: { cpl: baseline.cpl, roas: baseline.roas },
@@ -507,6 +500,7 @@ export function buildFacts(input: FactsInput): Facts {
       },
     },
     blockers,
+    rules,
     nextBudgets,
   };
 }
@@ -548,7 +542,7 @@ function sheetBlockers(
       const metaSpend = meta.dailySpend[d] ?? 0;
       const sheetSpend = sheetDaily.get(d) ?? 0;
       const gap = metaSpend - sheetSpend;
-      if (gap > Math.max(rules.sheetShortMinDollars, metaSpend * rules.sheetShortShare)) {
+      if (gap > Math.max(sheetShort.minDollars, metaSpend * sheetShort.share)) {
         short.push(`${shortDate(d)} (sheet ${money(sheetSpend)}, Meta ${money(metaSpend)})`);
         if (d === w.yesterday) yesterdayShort = true;
       }

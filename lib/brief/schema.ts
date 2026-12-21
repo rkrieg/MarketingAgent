@@ -24,6 +24,8 @@ export const recommendationSchema = z.object({
   budgetFrom: num,
   budgetTo: num,
   reason: z.string(),
+  // The brief that first made this same call, when it is still not done. Set in code.
+  firstAsOf: z.string().optional(),
 });
 
 // Inputs to the budget rules for the object that owns the budget.
@@ -99,6 +101,8 @@ export const creativeRowSchema = z.object({
 export const blockerSchema = z.object({
   severity: z.enum(["info", "warning", "critical"]),
   text: z.string(),
+  // "followUp" is what happened to the last brief's calls. The dashboard shows those apart from issues.
+  kind: z.enum(["followUp"]).optional(),
 });
 
 export const segmentKeys = ["core", "bbys", "allIn"] as const;
@@ -191,6 +195,7 @@ export const briefStateSchema = z.object({
       action: z.enum(["raise", "trim", "kill"]),
       budgetFrom: num,
       budgetTo: num,
+      firstAsOf: z.string().optional(),
     }),
   ),
   killConditions: z.array(

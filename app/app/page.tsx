@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { LatestBrief } from "./brief-view";
+import { BriefPageBody } from "./brief-view";
 
 function BriefSkeleton() {
   return (
@@ -14,10 +14,10 @@ function BriefSkeleton() {
   );
 }
 
-export default function BriefPage() {
+export default function BriefPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   return (
     <Suspense fallback={<BriefSkeleton />}>
-      <LatestBrief />
+      <BriefPageBody searchParams={searchParams} />
     </Suspense>
   );
 }

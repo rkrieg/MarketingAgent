@@ -26,7 +26,7 @@ type Target = {
 };
 
 // Claude's calls only stand if the rules allow them. Kill ladder hits are added even if Claude skipped one.
-export function applyJudgment(facts: Facts, judgment: Judgment) {
+export function applyJudgment(facts: Facts, judgment: Judgment, previous: BriefState | null = null) {
   const targets = new Map<string, Target>();
   for (const c of facts.campaigns) {
     targets.set(c.id, {
@@ -59,7 +59,16 @@ export function applyJudgment(facts: Facts, judgment: Judgment) {
   const dropped: string[] = [];
   const used = new Set<string>();
 
-  const accept = (target: Target, rec: Recommendation) => {
+  // Same call as the last brief and the budget has not moved: carry the day it was first made.
+  const earlier = new Map((previous?.recommendations ?? []).map((r) => [r.targetId, r]));
+  const firstAsOf = (target: Target, rec: Recommendation) => {
+    const before = earlier.get(target.id);
+    const same = before && before.action === rec.action && before.budgetFrom === rec.budgetFrom;
+    return same ? (before.firstAsOf ?? previous!.asOf) : facts.asOf;
+  };
+
+  const accept = (target: Target, call: Recommendation) => {
+    const rec = { ...call, firstAsOf: firstAsOf(target, call) };
     target.assign(rec);
     used.add(target.id);
     made.push({
@@ -69,6 +78,7 @@ export function applyJudgment(facts: Facts, judgment: Judgment) {
       action: rec.action,
       budgetFrom: rec.budgetFrom,
       budgetTo: rec.budgetTo,
+      firstAsOf: rec.firstAsOf,
     });
   };
 
@@ -204,7 +214,7 @@ export async function runBrief(
     judgeError = errorText(error);
   }
 
-  const { made, dropped } = judgment ? applyJudgment(facts, judgment) : { made: [], dropped: [] };
+  const { made, dropped } = judgment ? applyJudgment(facts, judgment, previous) : { made: [], dropped: [] };
   const blockers = [...facts.blockers, ...(judgment?.blockers ?? [])];
   if (judgeError) {
     blockers.unshift({ severity: "critical", text: `The write-up step failed: ${judgeError}` });
@@ -283,10 +293,11 @@ function slackText(brief: Brief, made: BriefState["recommendations"], appUrl?: s
   if (made.length > 0) {
     lines.push("", "*Calls*");
     for (const rec of made) {
+      const again = rec.firstAsOf && rec.firstAsOf < brief.asOf ? " (repeat, not done yet)" : "";
       lines.push(
         rec.action === "kill"
-          ? `• Kill ${rec.name}`
-          : `• ${rec.action === "raise" ? "Raise" : "Trim"} ${rec.name}: ${money(rec.budgetFrom)} to ${money(rec.budgetTo)}`,
+          ? `• Turn off ${rec.name}${again}`
+          : `• ${rec.action === "raise" ? "Raise" : "Trim"} ${rec.name}: ${money(rec.budgetFrom)} to ${money(rec.budgetTo)}${again}`,
       );
     }
   }

@@ -1,6 +1,7 @@
 import { funnelRates, type PeriscopeData, type PeriscopeRow } from "@/lib/periscope/parse";
 import type { MetaAccount, MetaAd, MetaAdSet, MetaCampaign, MetaSnapshot } from "@/lib/meta/snapshot";
 import { addDays, dayIn, daysBetween, inRange, type Range, type Windows } from "./dates";
+import { outcomeState } from "./outcomes";
 import type {
   AdSetRow,
   Blocker,
@@ -23,6 +24,8 @@ export const rules = {
   gate1Spend: 100,
   gate2Spend: 150,
   gate2CplMultiple: 1.75,
+  // Held until Renny says he wants them. BBYS earns well under $1 for each $1 spent.
+  bbysRaises: false,
   sheetShortMinDollars: 25,
   sheetShortShare: 0.03,
 };
@@ -219,6 +222,7 @@ export function buildFacts(input: FactsInput): Facts {
   const metaAdSets = new Map(playAdSets.map((a) => [a.id, a]));
   const allMetaCampaigns = new Map((meta?.campaigns ?? []).map((c) => [c.id, c]));
   const prevBudgets = new Map((previous?.budgets ?? []).map((b) => [b.id, b]));
+  const rejectedAdSets = fullyRejectedAdSets(meta?.ads ?? []);
 
   // ---------- budget history ----------
   const lastChange = (object: MetaCampaign | MetaAdSet) => {
@@ -258,6 +262,8 @@ export function buildFacts(input: FactsInput): Facts {
       raiseBlocked.push("one day carries over half the revenue");
     }
     if (!object.dailyBudget) raiseBlocked.push("no daily budget here");
+    if (rejectedAdSets.has(object.id)) raiseBlocked.push("every ad in it is rejected");
+    if (segment === "bbys" && !rules.bbysRaises) raiseBlocked.push("Buy Before You Sell raises are on hold");
 
     const trimCandidate = cplAbove(d7, acct7) && cplAbove(d14, acct14);
     const trimBlocked: string[] = [];
@@ -362,8 +368,10 @@ export function buildFacts(input: FactsInput): Facts {
     const lifetimeSpend = unitRows.reduce((sum, row) => sum + row.spend, 0);
     const lifetimeLeads = unitRows.reduce((sum, row) => sum + row.leads, 0);
     const accountCpl = accountKpi[segment]["14d"].cpl;
+    // An ad set matures on its first lead. One that never had any stays on the kill ladder at any age.
+    const onLadder = isNew || (unitRows.length > 0 && lifetimeLeads === 0);
     let killGate: AdSetRow["killGate"] = null;
-    if (isNew && active && periscope) {
+    if (onLadder && active && periscope) {
       if (lifetimeSpend >= rules.gate1Spend && lifetimeLeads === 0) killGate = "gate1";
       else if (
         lifetimeSpend >= rules.gate2Spend &&
@@ -387,12 +395,12 @@ export function buildFacts(input: FactsInput): Facts {
       ageDays,
       isNew,
       killGate,
-      gate2Cpl: isNew && accountCpl ? round(rules.gate2CplMultiple * accountCpl) : null,
+      gate2Cpl: onLadder && accountCpl ? round(rules.gate2CplMultiple * accountCpl) : null,
       d7,
       d14,
       baseline: { cpl: baseline.cpl, roas: baseline.roas },
       ...hookHold(videoByAdSet.get(id)),
-      checks: m && owner === "adset" && active && !isNew && periscope ? checksFor(unitRows, segment, d7, d14, m) : null,
+      checks: m && owner === "adset" && active && !onLadder && periscope ? checksFor(unitRows, segment, d7, d14, m) : null,
       recommendation: null,
     };
   });
@@ -567,6 +575,13 @@ function list(names: string[], max = 3) {
   return names.length > max ? `${shown} (+${names.length - max} more)` : shown;
 }
 
+/** Ad sets where every ad Meta lists is disapproved, so nothing can deliver. */
+function fullyRejectedAdSets(ads: MetaAd[]) {
+  const rejected = new Set(ads.map((ad) => ad.adSetId));
+  for (const ad of ads) if (ad.status !== "DISAPPROVED") rejected.delete(ad.adSetId);
+  return rejected;
+}
+
 function metaBlockers(meta: MetaSnapshot, adsInPlay: MetaAd[]): Blocker[] {
   const out: Blocker[] = [];
   const adSetName = new Map(meta.adSets.map((a) => [a.id, a.name]));
@@ -584,18 +599,11 @@ function metaBlockers(meta: MetaSnapshot, adsInPlay: MetaAd[]): Blocker[] {
     });
   }
 
-  const byAdSet = new Map<string, MetaAd[]>();
-  for (const ad of adsInPlay) {
-    if (!byAdSet.has(ad.adSetId)) byAdSet.set(ad.adSetId, []);
-    byAdSet.get(ad.adSetId)!.push(ad);
-  }
-  for (const [id, ads] of byAdSet) {
-    if (ads.every((ad) => ad.status === "DISAPPROVED")) {
-      out.push({
-        severity: "critical",
-        text: `Ad set ${adSetName.get(id) ?? id} is on but every ad in it is disapproved, so nothing is delivering.`,
-      });
-    }
+  for (const id of fullyRejectedAdSets(adsInPlay)) {
+    out.push({
+      severity: "critical",
+      text: `Ad set ${adSetName.get(id) ?? id} is on but every ad in it is disapproved, so nothing is delivering.`,
+    });
   }
 
   const withIssues = [
@@ -638,30 +646,22 @@ function stateBlockers(w: Windows, previous: BriefState, meta: MetaSnapshot): Bl
       const now = current.get(rec.targetId);
       const call =
         rec.action === "kill"
-          ? `kill ${rec.name}`
+          ? `turn off ${rec.name}`
           : `${rec.action} ${rec.name} ${money(rec.budgetFrom)} to ${money(rec.budgetTo)}`;
+      const state = outcomeState(rec, { on: Boolean(now), dailyBudget: now?.dailyBudget ?? null });
+      const kind = "followUp" as const;
 
-      if (rec.action === "kill") {
-        out.push(
-          now
-            ? { severity: "warning", text: `Not made: ${call}. It is still on.` }
-            : { severity: "info", text: `Made: ${call}.` },
-        );
-        continue;
-      }
-      if (!now) {
-        out.push({ severity: "info", text: `${rec.name} is no longer on, so the ${rec.action} did not apply.` });
-        continue;
-      }
-      const to = rec.budgetTo ?? 0;
-      if (now.dailyBudget !== null && Math.abs(now.dailyBudget - to) <= Math.max(1, to * 0.05)) {
-        out.push({ severity: "info", text: `Made: ${call}.` });
-      } else if (now.dailyBudget === rec.budgetFrom) {
-        out.push({ severity: "warning", text: `Not made: ${call}. Budget is still ${money(now.dailyBudget)}.` });
+      if (state === "done") out.push({ kind, severity: "info", text: `Made: ${call}.` });
+      else if (state === "off") {
+        out.push({ kind, severity: "info", text: `${rec.name} is no longer on, so the ${rec.action} did not apply.` });
+      } else if (state === "not_done") {
+        const still = rec.action === "kill" ? "It is still on." : `Budget is still ${money(now?.dailyBudget)}.`;
+        out.push({ kind, severity: "warning", text: `Not made: ${call}. ${still}` });
       } else {
         out.push({
+          kind,
           severity: "warning",
-          text: `${rec.name} is at ${money(now.dailyBudget)}. Yesterday's brief said ${money(rec.budgetTo)}.`,
+          text: `${rec.name} is at ${money(now?.dailyBudget)}. The last brief said ${money(rec.budgetTo)}.`,
         });
       }
     }

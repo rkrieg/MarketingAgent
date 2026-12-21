@@ -9,6 +9,7 @@ import { Nav, type NavItem } from "./nav";
 
 const baseNav: NavItem[] = [
   { href: "/app", label: "Brief", icon: "brief" },
+  { href: "/app/history", label: "History", icon: "history" },
   { href: "/app/team", label: "Team", icon: "team" },
 ];
 

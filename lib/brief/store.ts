@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { briefState, briefs, clients } from "@/lib/db/schema";
 import { briefSchema, briefStateSchema, type Brief, type BriefState } from "./schema";
@@ -50,7 +50,7 @@ export async function markNotified(briefId: string) {
   await getDb().update(briefs).set({ notified: true }).where(eq(briefs.id, briefId));
 }
 
-export async function latestBrief() {
+export async function briefById(id: string) {
   const [row] = await getDb()
     .select({
       id: briefs.id,
@@ -61,7 +61,7 @@ export async function latestBrief() {
     })
     .from(briefs)
     .innerJoin(clients, eq(briefs.clientId, clients.id))
-    .orderBy(desc(briefs.ranAt))
+    .where(eq(briefs.id, id))
     .limit(1);
   if (!row) return null;
 

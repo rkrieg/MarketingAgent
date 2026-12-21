@@ -19,8 +19,13 @@ const countTone = {
 
 // The tab lives in the URL, so a reload, the back button and a shared link all land on it.
 // pushState keeps the switch instant: every panel is already on the page.
+// Other parameters, like the date, stay as they are.
 function show(pathname: string, id: string | null) {
-  window.history.pushState(null, "", id ? `${pathname}?tab=${id}` : pathname);
+  const params = new URLSearchParams(window.location.search);
+  if (id) params.set("tab", id);
+  else params.delete("tab");
+  const query = params.toString();
+  window.history.pushState(null, "", query ? `${pathname}?${query}` : pathname);
 }
 
 export function BriefTabs({ tabs }: { tabs: BriefTab[] }) {

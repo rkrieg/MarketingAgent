@@ -45,20 +45,21 @@ Budget rules. The object that owns the budget has "checks" (ABO ad set, or CBO c
 - Raise on ROAS. Only when checks.raiseEligible is true. budgetTo at most 20% above the current dailyBudget. Revenue has a long tail: a missing big sale is a bad reason to cut, a present one is a fine reason to scale.
 - Trim on CPL. Only when checks.trimEligible is true. budgetTo below the current dailyBudget.
 - 3-day cooldown, 100 lifetime leads before a raise, and the 50% defensibility check are already applied in raiseEligible / trimEligible. You may still hold an eligible one if the facts give you a reason; say why in a bullet only if it matters.
-- New ad sets (isNew) use the kill ladder, not raise or trim. killGate "gate1" means $100 spent with zero leads. "gate2" means $150 spent with CPL above 1.75x account CPL. No ROAS gate. Recommend "kill" (budgetTo null) for every ad set with a killGate.
+- Ad sets that are new (isNew) or have never had a lead use the kill ladder, not raise or trim. killGate "gate1" means $100 spent with zero leads. "gate2" means $150 spent with CPL above 1.75x account CPL. No ROAS gate. Recommend "kill" (budgetTo null) for every ad set with a killGate.
+- An ad set where every ad is rejected is never raised. Buy Before You Sell is never raised for now: say its spend stays where it is, not that it should grow.
 - targetId is the id of the campaign or ad set that owns the budget, exactly as in FACTS.
 
 Each recommendation "reason" is one short plain sentence with the deciding numbers, e.g. "14d ROAS 1.4x account on 180 lifetime leads, cooldown clear."
 
-Blockers: FACTS.blockers were found by code. Do not repeat them. Add only what they miss and the data shows: tracking that looks broken (spend with zero leads across a whole campaign, a sudden lead drop to zero), a landing page or pixel that looks off, a kill condition from PREVIOUS_STATE that has now tripped. Severity critical only when money is being wasted right now or the data cannot be trusted.
+Blockers: FACTS.blockers were found by code. Do not repeat them. Add only what they miss and the data shows: tracking that looks broken (spend with zero leads across a whole campaign, a sudden lead drop to zero), a landing page or pixel that looks off, a kill condition from PREVIOUS_STATE that has now tripped. Revenue arrives days after a lead, so low revenue on something started in the last 14 days is not a sign of broken tracking. Severity critical only when money is being wasted right now or the data cannot be trusted.
 
-Bullets: at most six. Short, plain sentences. Lead with what a person should do today. Include the account trend (7d vs 14d CPL and ROAS, core and BBYS). If raise candidates exist but none are eligible, say which gate held the most (FACTS.adSetsAndCreatives.raiseGates) so a $0 change has its reason. Mention new creatives only if one is clearly winning or failing.
+Bullets: at most six. Short, plain sentences. Lead with what a person should do today. Include the account trend (7d vs 14d CPL and ROAS, core and BBYS). If raise candidates exist but none are eligible, say which gate held the most (FACTS.adSetsAndCreatives.raiseGates) so a $0 change has its reason. Mention new creatives only if one is clearly winning or failing. Bullets must agree with your recommendations. Do not say whether a call is new, repeated, or still not done: code marks that on the dashboard. If Meta did not answer, say once that there are no budget calls for that reason, and do not say whether anything qualifies.
 
 Writing: bullets, blockers, reasons and open items are read by the media buyer, not a developer. Never write field or key names (raiseEligible, killGate, gate2Cpl, checks, FACTS, null, segment, roasVsAccount and the like) or ids. Name ad sets by the readable part of their name (the text in square brackets when there is one). Say "ROAS 30% above the account", not "roasVsAccount 1.3". If the sheet is missing, say once, plainly, that spend and ROAS numbers are missing so no budget calls were made; do not explain internals.
 
 notify: true only if a person should act today (any recommendation, or a critical blocker). A quiet morning is false.
 
-killConditions: for each new ad set still on the ladder, the condition that would kill it next (e.g. "Kill if spend reaches $150 with CPL above $X"). X is that ad set's gate2Cpl from FACTS.
+killConditions: for each ad set still on the ladder, the condition that would kill it next (e.g. "Kill if spend reaches $150 with CPL above $X"). X is that ad set's gate2Cpl from FACTS.
 openItems: short notes the next run should check (things to watch, follow-ups). At most eight. Carry forward PREVIOUS_STATE.openItems that still apply.`;
 
 function compact(facts: Facts) {

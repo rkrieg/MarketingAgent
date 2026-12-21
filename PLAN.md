@@ -17,8 +17,9 @@ Read-only. Recommendations stay in the brief. This job does not edit Meta.
 - Buy Before You Sell is split out of every KPI, with an all-in column beside it.
 - Compare ROAS to this account's own ROAS over the same window.
 - Trim on CPL. Raise on ROAS. 3-day cooldown, 20% cap on a raise, 100 lifetime leads before a raise, and a 50% defensibility check so one day cannot carry the call.
-- New ad sets use a kill ladder until they mature. Gate 1: $100 and zero leads. Gate 2: $150 and CPL above 1.75x the account. No ROAS gate.
-- Five sections, this order: account KPIs, campaigns, ad sets plus new creatives, errors and blockers, then at most six bullets. On the dashboard each section is a tab, and the budget calls and bullets come first as Today.
+- New ad sets use a kill ladder until they mature. Gate 1: $100 and zero leads. Gate 2: $150 and CPL above 1.75x the account. No ROAS gate. New means under 14 days (our number, not Renny's). An ad set that never had a lead has not matured, so it stays on the ladder at any age.
+- Never raise an ad set where every ad is rejected. Raises on Buy Before You Sell are on hold until Renny says he wants them (`rules.bbysRaises`).
+- Five sections, this order: account KPIs, campaigns, ad sets plus new creatives, errors and blockers, then at most six bullets. On the dashboard each section is a tab, and the budget calls and bullets come first as Today. Any past day can be opened. History lists every recommendation by date and whether it was made, worked out from the budgets in the next brief.
 - Slack only when someone should act, or the run failed. A quiet morning sends nothing.
 - Hidden state carries budgets, kill conditions, and open items into the next run. The UI does not show it.
 - Each run also checks that the sheet refreshed, that yesterday's recommendations were actually made, and that nothing else changed on its own.

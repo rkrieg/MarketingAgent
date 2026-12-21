@@ -46,7 +46,10 @@ lib/auth.ts                  session cookie
 lib/periscope                sheet rows
 lib/meta                     read-only Graph calls
 lib/brief                    facts (all numbers, in code), judge (Claude), run, store, schema
-app/app/brief-view.tsx       latest brief on /app
+app/app/brief-view.tsx       one brief on /app, the latest or ?date=
+app/app/history              every recommendation, with filters
+lib/brief/history.ts         one brief per day, and what was done after
+lib/brief/outcomes.ts        was a call made? shared by the run and History
 app/app/brief-tabs.tsx       brief tabs, kept in the URL as ?tab=
 app/app/widget.tsx           collapsible card
 lib/db                       clients, briefs, brief_state

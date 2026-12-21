@@ -1,25 +1,19 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
-import { latestBrief } from "@/lib/brief/store";
+import { dayIn, daysBetween } from "@/lib/brief/dates";
+import { listBriefDays, loadDayCalls, type HistoryCall, type HistoryDay } from "@/lib/brief/history";
+import { briefById } from "@/lib/brief/store";
 import type { AdSetRow, Blocker, Brief, CampaignRow, CreativeRow, Kpi, Recommendation } from "@/lib/brief/schema";
 import { currentUser } from "./current-user";
+import { actionMeta, CallChip, OutcomeBadge, RepeatBadge } from "./call";
+import { DayNav } from "./day-nav";
+import { dash, isDay, longDay, money, plural, shortDay, splitName } from "./format";
 import { Badge, Callout, Card, PageHeader, StatusIcon } from "./ui";
 import { Note, Widget } from "./widget";
 import { BriefTabs, TabLink } from "./brief-tabs";
 
-// The latest saved brief. brief_state is never shown.
+// One saved brief, the latest unless ?date= asks for another. brief_state is never shown.
 // Money numbers are from the Periscope sheet. Status, budgets, learning, hook and hold are from Meta.
-
-const dash = "—";
-
-// ---------- formatting ----------
-
-function money(value: number | null | undefined, cents = false) {
-  if (value === null || value === undefined) return dash;
-  return `$${value.toLocaleString("en-US", {
-    minimumFractionDigits: cents ? 2 : 0,
-    maximumFractionDigits: cents ? 2 : 0,
-  })}`;
-}
 
 function compactMoney(value: number | null | undefined) {
   if (value === null || value === undefined) return dash;
@@ -43,30 +37,8 @@ function ratio(a: number | null | undefined, b: number | null | undefined) {
   return a === null || a === undefined || !b ? null : a / b;
 }
 
-function shortDay(value: string) {
-  return new Date(`${value}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-}
-
-function longDay(value: string) {
-  return new Date(`${value}T00:00:00Z`).toLocaleDateString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-}
-
 function span(range: { start: string; end: string }) {
   return `${shortDay(range.start)} – ${shortDay(range.end)}`;
-}
-
-// Ad set names carry the creative in brackets: "US_TopPerformers_18+_M/F_P - [LowballOffersV5]".
-// Show that part first and keep the full name underneath so it still matches Ads Manager.
-function splitName(name: string) {
-  const parts = [...name.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1]).filter((part) => !part.includes("."));
-  const title = parts.at(-1);
-  if (!title) return { title: name, detail: null };
-  return { title, detail: name };
 }
 
 // ---------- small pieces ----------
@@ -116,25 +88,6 @@ function VsAccount({ value }: { value: number | null }) {
     <span className={change > 0 ? "text-good" : "text-warning"}>
       {change > 0 ? "+" : "−"}
       {Math.abs(change).toFixed(0)}%
-    </span>
-  );
-}
-
-function CallChip({ rec }: { rec: Recommendation }) {
-  const style = {
-    raise: { label: "Raise", tone: "text-good border-good-line bg-good-bg", arrow: "↑" },
-    trim: { label: "Trim", tone: "text-warning border-warning-line bg-warning-bg", arrow: "↓" },
-    kill: { label: "Kill", tone: "text-critical border-critical-line bg-critical-bg", arrow: "✕" },
-  }[rec.action];
-  return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-1 text-xs font-semibold ${style.tone}`}>
-      <span aria-hidden>{style.arrow}</span>
-      {style.label}
-      {rec.action !== "kill" ? (
-        <span className="font-medium tabular-nums">
-          {money(rec.budgetFrom)} → {money(rec.budgetTo)}
-        </span>
-      ) : null}
     </span>
   );
 }
@@ -585,38 +538,39 @@ function Blockers({ blockers }: { blockers: Blocker[] }) {
   );
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
-type CallItem = { name: string; rec: Recommendation };
-
 const callGroups = [
-  { action: "kill", label: "Turn off", dot: "bg-critical-solid", text: "text-critical" },
-  { action: "raise", label: "Raise budget", dot: "bg-good-solid", text: "text-good" },
-  { action: "trim", label: "Trim budget", dot: "bg-warning-solid", text: "text-warning" },
+  { action: "kill", label: "Turn off" },
+  { action: "raise", label: "Raise budget" },
+  { action: "trim", label: "Trim budget" },
 ] as const;
 
-function Calls({ calls }: { calls: CallItem[] }) {
+function Calls({ calls }: { calls: HistoryCall[] }) {
   if (calls.length === 0) {
-    return <p className="px-5 py-5 text-sm text-muted">No budget changes today.</p>;
+    return <p className="px-5 py-5 text-sm text-muted">No budget changes for this day.</p>;
   }
   return callGroups.map((group) => {
     const items = calls.filter((call) => call.rec.action === group.action);
     if (items.length === 0) return null;
+    const style = actionMeta[group.action];
     return (
       <section key={group.action} className="border-t border-line first:border-t-0">
         <h3 className="flex items-center gap-2 px-5 pb-1 pt-4 text-[13px] font-medium text-fg">
-          <span className={`size-2 rounded-full ${group.dot}`} />
+          <span className={`size-2 rounded-full ${style.dot}`} />
           {group.label}
           <span className="font-normal text-subtle">{items.length}</span>
         </h3>
         <ul className="pb-2">
-          {items.map((call, i) => (
-            <li key={i} className="flex items-start justify-between gap-4 px-5 py-2" title={call.name}>
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-sm text-fg [overflow-wrap:anywhere]">{splitName(call.name).title}</span>
-                <span className="text-xs leading-snug text-subtle">{call.rec.reason}</span>
+          {items.map((call) => (
+            <li key={call.key} className="flex items-start justify-between gap-4 px-5 py-2.5" title={call.name}>
+              <span className="flex min-w-0 flex-col gap-1">
+                <span className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-sm text-fg [overflow-wrap:anywhere]">{splitName(call.name).title}</span>
+                  <RepeatBadge firstDay={call.firstDay} />
+                  {call.outcome.state !== "waiting" ? <OutcomeBadge outcome={call.outcome} /> : null}
+                </span>
+                <span className="text-xs leading-snug text-muted">{call.rec.reason}</span>
               </span>
-              <span className={`shrink-0 text-sm font-medium tabular-nums ${group.text}`}>
+              <span className={`shrink-0 text-sm font-medium tabular-nums ${style.text}`}>
                 {call.rec.action === "kill" ? "Off" : `${money(call.rec.budgetFrom)} → ${money(call.rec.budgetTo)}`}
               </span>
             </li>
@@ -627,6 +581,40 @@ function Calls({ calls }: { calls: CallItem[] }) {
   });
 }
 
+// What happened to the calls in the brief before this one.
+function FollowUp({ previous }: { previous: HistoryDay }) {
+  const done = previous.calls.filter((call) => call.outcome.state === "done").length;
+  const open = previous.calls.filter((call) => call.outcome.state === "not_done").length;
+  const total = previous.calls.length;
+  const other = total - done - open;
+  return (
+    <Card
+      title={`Last advice, ${longDay(previous.day)}`}
+      action={
+        <Link href={`/app?date=${previous.day}`} className="text-[13px] font-medium text-muted underline underline-offset-2 hover:text-fg">
+          Open
+        </Link>
+      }
+    >
+      <div className="flex flex-col gap-2.5">
+        <p className="text-sm text-body">
+          <span className="font-semibold text-fg">
+            {done} of {total}
+          </span>{" "}
+          done in Meta
+        </p>
+        <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-raised">
+          <div className="h-full rounded-full bg-good-solid" style={{ width: `${(done / total) * 100}%` }} />
+        </div>
+        <p className="text-[13px] text-muted">
+          {open === 0 ? "Nothing left open." : `${open} not done.`}
+          {other > 0 ? ` ${other} changed another way.` : ""}
+        </p>
+      </div>
+    </Card>
+  );
+}
+
 const terms = [
   ["Core", "Everything except Buy Before You Sell."],
   ["BBYS", "Buy Before You Sell, kept apart because it performs differently."],
@@ -635,7 +623,7 @@ const terms = [
   ["ROAS", "Return on ad spend. Revenue divided by spend. At 1.00 the ads earn back what they cost."],
   ["vs acct", "14-day ROAS next to the account's own ROAS. +20% means 20% better than the account."],
   ["Hook / hold", "Share of impressions that watched 3 seconds, and share that reached a ThruPlay."],
-  ["Kill gate", "A new ad set spent $100 with no leads, or $150 at a CPL above 1.75x the account."],
+  ["Kill gate", "An ad set spent $100 without ever getting a lead, or a new one spent $150 at a CPL above 1.75x the account."],
 ];
 
 function Terms() {
@@ -653,19 +641,45 @@ function Terms() {
 
 // ---------- page ----------
 
-export async function LatestBrief() {
-  if (!(await currentUser())) return null;
+// Briefs saved before `kind` existed only carry the wording.
+const isFollowUp = (blocker: Blocker) => blocker.kind === "followUp" || /^(Made|Not made): /.test(blocker.text);
 
-  const row = await latestBrief();
-  if (!row || !row.brief) {
+export async function BriefPageBody({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const user = await currentUser();
+  if (!user) return null;
+
+  const wanted = (await searchParams).date;
+  const days = await listBriefDays();
+  if (days.length === 0) {
     return (
       <>
-        <PageHeader title="Morning brief" />
+        <PageHeader title="Daily brief" />
+        <Card>
+          <p className="text-sm text-muted">No brief yet. The daily run saves one here each day.</p>
+        </Card>
+      </>
+    );
+  }
+
+  const dayList = days.map((item) => item.day);
+  const chosen = isDay(wanted) ? days.find((item) => item.day === wanted) : days[0];
+  const [row, dayCalls] = chosen ? await Promise.all([briefById(chosen.id), loadDayCalls(chosen.day)]) : [null, null];
+
+  if (!chosen || !row?.brief || !dayCalls) {
+    return (
+      <>
+        <PageHeader title="Daily brief" aside={<DayNav days={dayList} day={chosen?.day ?? null} />} />
         <Card>
           <p className="text-sm text-muted">
-            {row
-              ? "The latest brief was saved in an older format. The next morning run will replace it."
-              : "No brief yet. The morning job saves one here each day."}
+            {chosen
+              ? "This brief was saved in an older format and can't be shown."
+              : `There is no brief for ${longDay(wanted as string)}. Pick another date, or `}
+            {chosen ? null : (
+              <Link href="/app" className="font-medium text-fg underline underline-offset-2">
+                open the latest
+              </Link>
+            )}
+            {chosen ? null : "."}
           </p>
         </Card>
       </>
@@ -683,12 +697,13 @@ export async function LatestBrief() {
   });
 
   const allAdSets = b.adSetsAndCreatives.groups.flatMap((g) => g.adSets);
-  const calls = [
-    ...b.campaigns.filter((c) => c.recommendation).map((c) => ({ name: c.name, rec: c.recommendation! })),
-    ...allAdSets.filter((a) => a.recommendation).map((a) => ({ name: a.name, rec: a.recommendation! })),
-  ];
-  const critical = b.blockers.filter((x) => x.severity === "critical").length;
-  const warnings = b.blockers.filter((x) => x.severity === "warning").length;
+  const { calls, previous } = dayCalls;
+  const issues = b.blockers.filter((blocker) => !isFollowUp(blocker));
+  const isLatest = chosen.day === dayList[0];
+  // The run is once a day, so a gap of two days means at least one was missed.
+  const missed = isLatest && daysBetween(chosen.day, dayIn(b.account.timezone)) >= 2;
+  const critical = issues.filter((x) => x.severity === "critical").length;
+  const warnings = issues.filter((x) => x.severity === "warning").length;
   const gates = b.adSetsAndCreatives.raiseGates;
   const noSheet = b.accountKpis === null;
 
@@ -700,14 +715,6 @@ export async function LatestBrief() {
     ) : (
       <Badge tone="critical">Failed</Badge>
     );
-  const slackBadge = row.notified ? (
-    <Badge tone="info">Sent to Slack</Badge>
-  ) : b.notify ? (
-    <Badge>Needs a person · Slack not sent</Badge>
-  ) : (
-    <Badge>Quiet morning</Badge>
-  );
-
   const creatives = b.adSetsAndCreatives.newCreatives;
   const activeAdSets = allAdSets.filter((a) => a.status === "ACTIVE").length;
 
@@ -719,19 +726,22 @@ export async function LatestBrief() {
         </Callout>
       ) : null}
       <div className="grid items-start gap-4 lg:grid-cols-[1.25fr_1fr]">
-        <Card title="Budget calls" flush>
+        <Card title="Budget changes" flush>
           <Calls calls={calls} />
         </Card>
-        <Card title="Key points">
-          <ul className="flex flex-col gap-3.5">
-            {b.bullets.map((bullet, i) => (
-              <li key={i} className="flex gap-3 text-sm leading-relaxed text-body">
-                <span aria-hidden className="mt-[9px] size-1.5 shrink-0 rounded-full bg-faint" />
-                <span className="min-w-0 [overflow-wrap:anywhere]">{bullet}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
+        <div className="flex flex-col gap-4">
+          <Card title="Key points">
+            <ul className="flex flex-col gap-3.5">
+              {b.bullets.map((bullet, i) => (
+                <li key={i} className="flex gap-3 text-sm leading-relaxed text-body">
+                  <span aria-hidden className="mt-[9px] size-1.5 shrink-0 rounded-full bg-faint" />
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{bullet}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+          {previous ? <FollowUp previous={previous} /> : null}
+        </div>
       </div>
     </div>
   );
@@ -815,16 +825,24 @@ export async function LatestBrief() {
   return (
     <>
       <PageHeader
-        eyebrow="Morning brief"
+        eyebrow={`${longDay(chosen.day)}${isLatest ? " · Latest brief" : ""}`}
         title={b.account.name ?? row.clientName}
-        description={`Data through ${longDay(b.asOf)} · Ran ${ranAt}`}
-        aside={
-          <>
+        description={
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+            Data through {longDay(b.asOf)} · Ran {ranAt}
             {statusBadge}
-            {slackBadge}
-          </>
+            {row.notified ? <Badge tone="info">Sent to Slack</Badge> : null}
+          </span>
         }
+        aside={<DayNav days={dayList} day={chosen.day} />}
       />
+
+      {missed ? (
+        <Callout tone="warning" title={`No new brief since ${longDay(chosen.day)}.`}>
+          The daily run was missed, so this advice may be out of date.
+          {user.role === "super_admin" ? " Check the last cron run in Railway." : ""}
+        </Callout>
+      ) : null}
 
       {b.status !== "ok" ? (
         <Callout
@@ -845,7 +863,7 @@ export async function LatestBrief() {
 
       <BriefTabs
         tabs={[
-          { id: "today", label: "Today", count: calls.length, panel: today },
+          { id: "today", label: isLatest ? "Today" : "Advice", count: calls.length, panel: today },
           { id: "performance", label: "Performance", panel: performance },
           { id: "campaigns", label: "Campaigns", panel: campaigns },
           { id: "adsets", label: "Ad sets", panel: adSets },
@@ -857,7 +875,7 @@ export async function LatestBrief() {
             tone: critical > 0 ? "critical" : "warning",
             panel: (
               <Card flush>
-                <Blockers blockers={b.blockers} />
+                <Blockers blockers={issues} />
               </Card>
             ),
           },

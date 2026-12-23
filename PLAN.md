@@ -23,8 +23,18 @@ Read-only. Recommendations stay in the brief. This job does not edit Meta.
 - Five sections, this order: account KPIs, campaigns, ad sets plus new creatives, errors and blockers, then at most six bullets. On the dashboard each section is a tab, and the budget calls and bullets come first as Today. Any past day can be opened. History lists every recommendation by date and whether it was made, worked out from the budgets in the next brief.
 - Every call shows why, and what should happen once it is made. The dashboard and Slack both show them as a table.
 - Slack only when someone should act, or the run failed. A quiet morning sends nothing.
+- Every call has 👍 / 👎, in the app and in Slack. 👎 asks what's wrong.
 - Hidden state carries budgets, kill conditions, and open items into the next run. The UI does not show it.
 - Each run also checks that the sheet refreshed, that yesterday's recommendations were actually made, and that nothing else changed on its own.
+
+## Learning from feedback
+
+- People rate each call 👍 or 👎, with an optional note on 👎. One vote per person per call per day; a new vote replaces the old one.
+- Each morning, before the brief is written, Maestro reads the last 30 days of ratings. When there are new ones, Claude turns a clearly general note, or the same 👎 twice, into a lesson. At most 3 a day, 30 in use.
+- The brief follows the lessons and sees the last 14 days of ratings. Lessons never get around the budget rules: code still checks every call.
+- Lessons that change a number rule are not written. Those belong on the Rules page.
+- The Lessons page lists lessons and recent ratings. Admins add, edit, and remove lessons; members read. A removed lesson is kept so Maestro does not learn it again.
+- A brief that learned something says so on Today and in Slack.
 
 ## Stack
 
@@ -38,6 +48,7 @@ Read-only. Recommendations stay in the brief. This job does not edit Meta.
 | Account state | Meta Marketing API, read-only |
 | Schedule | Railway cron hits `GET /api/cron/brief` |
 | Alerts | Slack incoming webhook |
+| Feedback in Slack | Slack app Interactivity posts clicks to `POST /api/slack/interact`, checked with the signing secret. The bot token opens the note box. |
 | Deploy | Railway |
 
 ## Build order

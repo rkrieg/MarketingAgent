@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { claudeModel, getClaude } from "@/lib/claude";
+import { feedbackForClaude, type Learning } from "@/lib/learning/learn";
 import type { Facts } from "./facts";
 import type { Rules } from "./rules";
 import type { BriefState } from "./schema";
@@ -62,6 +63,8 @@ Bullets: at most six. Short, plain sentences. Lead with what a person should do 
 
 Writing: bullets, blockers, reasons and open items are read by the media buyer, not a developer. Never write field or key names (raiseEligible, killGate, gate2Cpl, checks, FACTS, null, segment, roasVsAccount and the like) or ids. Name ad sets by the readable part of their name (the text in square brackets when there is one). Say "ROAS 30% above the account", not "roasVsAccount 1.3". If the sheet is missing, say once, plainly, that spend and ROAS numbers are missing so no budget calls were made; do not explain internals.
 
+Lessons and feedback: LESSONS are standing guidance from the people who run this account. Follow them. The budget rules above always win: a lesson never makes an ineligible call eligible or lifts a cap. When a lesson changes or holds back a call, say so in that call's reason or in a bullet, in plain words. RECENT_FEEDBACK is how people rated recent calls: 👎 with a note means they disagreed and why. Do not repeat a call the same way after a 👎 unless the numbers have clearly changed, and then say what changed.
+
 notify: true only if a person should act today (any recommendation, or a critical blocker). A quiet morning is false.
 
 killConditions: for each ad set still on the ladder, the condition that would kill it next (e.g. "Kill if spend reaches $${rules.killHighCplSpend} with CPL above $X"). X is that ad set's gate2Cpl from FACTS.
@@ -73,7 +76,12 @@ function compact(facts: Facts) {
   return rest;
 }
 
-export async function judge(facts: Facts, previous: BriefState | null, today: string): Promise<Judgment> {
+export async function judge(
+  facts: Facts,
+  previous: BriefState | null,
+  today: string,
+  learning: Pick<Learning, "lessons" | "recent"> = { lessons: [], recent: [] },
+): Promise<Judgment> {
   const client = getClaude();
   const input = {
     FACTS: compact(facts),
@@ -85,6 +93,16 @@ export async function judge(facts: Facts, previous: BriefState | null, today: st
           openItems: previous.openItems,
         }
       : null,
+    LESSONS: learning.lessons.map((lesson) => lesson.text),
+    // The last 14 days is enough to steer today. Older ratings live on as lessons.
+    RECENT_FEEDBACK: learning.recent
+      .filter((row) => row.day >= facts.windows.d14.start)
+      .slice(0, 60)
+      .map((row) => {
+        const { id: _id, ...rest } = feedbackForClaude(row);
+        void _id;
+        return rest;
+      }),
   };
 
   const stream = client.messages.stream({

@@ -1,14 +1,15 @@
 import { readMetaAccount, readMetaSnapshot, type MetaAccount, type MetaSnapshot } from "@/lib/meta/snapshot";
 import { readPeriscope } from "@/lib/periscope/client";
 import type { PeriscopeData } from "@/lib/periscope/parse";
-import { notifySlack } from "@/lib/slack/notify";
+import { learnFromFeedback } from "@/lib/learning/learn";
+import { notifySlack, slackButtonsOn } from "@/lib/slack/notify";
 import { briefWindows, dayIn } from "./dates";
 import { buildFacts, money, type Facts } from "./facts";
 import { readableName } from "./names";
 import { judge, type Judgment } from "./judge";
 import { loadRules } from "./rule-store";
 import { briefSchema, type Blocker, type Brief, type BriefState, type Recommendation } from "./schema";
-import { ensureClient, loadState, markNotified, saveBrief, saveState } from "./store";
+import { ensureClient, lastRanAt, loadState, markNotified, saveBrief, saveState } from "./store";
 
 const FALLBACK_TIMEZONE = "America/Los_Angeles";
 
@@ -189,6 +190,8 @@ export async function runBrief(
   const rules = await loadRules(client.id);
   const today = dayIn(account.timezone);
   const windows = briefWindows(today);
+  // Feedback people gave since the last run becomes lessons before today's brief is written.
+  const learning = await learnFromFeedback(client.id, today, await lastRanAt(client.id), rules);
 
   const metaUp = sourceErrors.length === 0;
   const [sheetResult, metaResult] = await Promise.allSettled([
@@ -216,13 +219,16 @@ export async function runBrief(
   let judgment: Judgment | null = null;
   let judgeError: string | null = null;
   try {
-    judgment = await judge(facts, previous, today);
+    judgment = await judge(facts, previous, today, learning);
   } catch (error) {
     judgeError = errorText(error);
   }
 
   const { made, dropped } = judgment ? applyJudgment(facts, judgment, previous) : { made: [], dropped: [] };
   const blockers = [...facts.blockers, ...(judgment?.blockers ?? [])];
+  if (learning.error) {
+    blockers.push({ severity: "info", text: `Maestro could not learn from feedback this morning: ${learning.error}` });
+  }
   if (judgeError) {
     blockers.unshift({ severity: "critical", text: `The write-up step failed: ${judgeError}` });
   }
@@ -242,6 +248,8 @@ export async function runBrief(
     blockers,
     bullets: (judgment?.bullets ?? ["The brief did not finish. Tables below are from code only."]).slice(0, 6),
     notify,
+    learned: learning.learned,
+    ruleIdeas: learning.ruleIdeas,
   } satisfies Brief);
 
   const briefId = await saveBrief(client.id, brief);
@@ -271,7 +279,10 @@ export async function runBrief(
     if (!process.env.SLACK_WEBHOOK_URL?.trim()) slack = "not configured";
     else {
       try {
-        await notifySlack(slackText(brief, options.appUrl), slackBlocks(brief, options.appUrl));
+        await notifySlack(
+          slackText(brief, options.appUrl),
+          slackBlocks(brief, options.appUrl, slackButtonsOn() ? briefId : undefined),
+        );
         await markNotified(briefId);
         slack = "sent";
       } catch (error) {
@@ -292,13 +303,15 @@ export async function runBrief(
   };
 }
 
-type SlackCall = { name: string; rec: Recommendation };
+type SlackCall = { id: string; name: string; rec: Recommendation };
 
 function briefCalls(brief: Brief): SlackCall[] {
   const calls = [
-    ...brief.campaigns.map((c) => ({ name: c.name, rec: c.recommendation })),
-    ...brief.adSetsAndCreatives.groups.flatMap((g) => g.adSets.map((a) => ({ name: a.name, rec: a.recommendation }))),
-  ].flatMap(({ name, rec }) => (rec ? [{ name, rec }] : []));
+    ...brief.campaigns.map((c) => ({ id: c.id, name: c.name, rec: c.recommendation })),
+    ...brief.adSetsAndCreatives.groups.flatMap((g) =>
+      g.adSets.map((a) => ({ id: a.id, name: a.name, rec: a.recommendation })),
+    ),
+  ].flatMap(({ id, name, rec }) => (rec ? [{ id, name, rec }] : []));
   const order = { kill: 0, raise: 1, trim: 2 } as const;
   return calls.sort((a, b) => order[a.rec.action] - order[b.rec.action]);
 }
@@ -321,6 +334,17 @@ function briefHead(brief: Brief) {
 const criticalLines = (brief: Brief) =>
   brief.blockers.filter((b) => b.severity === "critical").map((b) => `• ${b.text}`);
 
+function learnedText(brief: Brief) {
+  const parts: string[] = [];
+  if (brief.learned?.length) parts.push(["*Learned from your feedback*", ...brief.learned.map((l) => `• ${l}`)].join("\n"));
+  if (brief.ruleIdeas?.length) {
+    parts.push(
+      ["*Feedback Maestro can't follow under the current rules*", ...brief.ruleIdeas.map((l) => `• ${l}`)].join("\n"),
+    );
+  }
+  return parts.length ? parts.join("\n\n") : null;
+}
+
 // Plain text version. Slack shows it in notifications, and it is sent alone if Slack refuses the table.
 export function slackText(brief: Brief, appUrl?: string) {
   const lines = [briefHead(brief)];
@@ -335,6 +359,8 @@ export function slackText(brief: Brief, appUrl?: string) {
       if (rec.expect) lines.push(`>*What should happen:* ${rec.expect}`);
     });
   }
+  const learned = learnedText(brief);
+  if (learned) lines.push("", learned);
   const critical = criticalLines(brief);
   if (critical.length > 0) lines.push("", "*Critical*", ...critical);
   if (appUrl) lines.push("", `<${appUrl}/app|Open the brief>`);
@@ -346,8 +372,12 @@ const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0
 const section = (text: string) => ({ type: "section", text: { type: "mrkdwn", text: clip(text, 3000) } });
 const cell = (text: string) => ({ type: "raw_text", text });
 
+// Slack allows 50 blocks in a message. Each rated call takes two.
+const MAX_RATED_CALLS = 20;
+
 // The calls go in a real Slack table: the call, the ad set, why, and what should happen.
-export function slackBlocks(brief: Brief, appUrl?: string) {
+// With a brief id, each call also gets 👍 / 👎 buttons. Clicks land on /api/slack/interact.
+export function slackBlocks(brief: Brief, appUrl?: string, briefId?: string) {
   const blocks: object[] = [section(briefHead(brief))];
   const calls = briefCalls(brief);
   if (calls.length > 0) {
@@ -371,6 +401,26 @@ export function slackBlocks(brief: Brief, appUrl?: string) {
       ],
     });
   }
+  if (briefId && calls.length > 0) {
+    blocks.push(section("*Was each call right?* Tap 👎 to say what's wrong. Maestro learns from it."));
+    calls.slice(0, MAX_RATED_CALLS).forEach(({ id, name, rec }, i) => {
+      const value = `${briefId}|${id}`;
+      blocks.push(
+        { type: "context", elements: [{ type: "mrkdwn", text: clip(`*${i + 1}.* ${callLabel(rec)} · ${readableName(name)}`, 3000) }] },
+        {
+          type: "actions",
+          block_id: `rate-${i}`,
+          elements: [
+            { type: "button", action_id: "feedback_up", text: { type: "plain_text", text: "👍 Good call", emoji: true }, value },
+            { type: "button", action_id: "feedback_down", text: { type: "plain_text", text: "👎 Not right", emoji: true }, value },
+          ],
+        },
+      );
+    });
+    if (calls.length > MAX_RATED_CALLS) blocks.push(section(`Rate the other ${calls.length - MAX_RATED_CALLS} calls in the app.`));
+  }
+  const learned = learnedText(brief);
+  if (learned) blocks.push(section(learned));
   const critical = criticalLines(brief);
   if (critical.length > 0) blocks.push(section(["*Critical*", ...critical].join("\n")));
   if (appUrl) blocks.push(section(`<${appUrl}/app|Open the brief>`));

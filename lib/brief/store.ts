@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { briefState, briefs, clients } from "@/lib/db/schema";
 import { briefSchema, briefStateSchema, type Brief, type BriefState } from "./schema";
@@ -46,6 +46,17 @@ export async function saveBrief(clientId: string, brief: Brief) {
   return row.id;
 }
 
+/** When the last brief for this client ran, or null before the first one. */
+export async function lastRanAt(clientId: string) {
+  const [row] = await getDb()
+    .select({ ranAt: briefs.ranAt })
+    .from(briefs)
+    .where(eq(briefs.clientId, clientId))
+    .orderBy(desc(briefs.ranAt))
+    .limit(1);
+  return row?.ranAt ?? null;
+}
+
 export async function markNotified(briefId: string) {
   await getDb().update(briefs).set({ notified: true }).where(eq(briefs.id, briefId));
 }
@@ -54,6 +65,7 @@ export async function briefById(id: string) {
   const [row] = await getDb()
     .select({
       id: briefs.id,
+      clientId: briefs.clientId,
       ranAt: briefs.ranAt,
       notified: briefs.notified,
       payload: briefs.payload,

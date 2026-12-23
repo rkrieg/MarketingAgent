@@ -18,3 +18,9 @@ export async function notifySlack(text: string, blocks?: object[]) {
     throw new Error(`Slack webhook failed (${response.status})`);
   }
 }
+
+// Buttons only go out once Slack can send clicks back (Interactivity on, signing secret set).
+// Without that, a click would show people an error.
+export function slackButtonsOn() {
+  return Boolean(process.env.SLACK_SIGNING_SECRET?.trim());
+}

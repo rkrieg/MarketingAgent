@@ -12,7 +12,7 @@ The morning job replaces Renny's Claude chat. It is read-only. It never writes t
 - Claude API (`lib/claude.ts`)
 - Google Sheets API for the Periscope tab (`lib/periscope`)
 - Meta Marketing API, read-only (`lib/meta`)
-- Slack incoming webhook (`lib/slack`)
+- Slack incoming webhook (`lib/slack`), plus Interactivity for the 👍 / 👎 buttons (`POST /api/slack/interact`, signing secret checked)
 - Railway app + Postgres. Cron calls `GET /api/cron/brief` with `Authorization: Bearer $CRON_SECRET`
 
 Do not add Python, LangChain, a second frontend, or a queue unless `PLAN.md` is updated first. Parse the sheet through the Sheets API.
@@ -55,7 +55,11 @@ lib/brief/rule-store.ts      saved rules and their change log
 lib/brief/outcomes.ts        was a call made? shared by the run and History
 app/app/brief-tabs.tsx       brief tabs, kept in the URL as ?tab=
 app/app/widget.tsx           collapsible card
-lib/db                       clients, briefs, brief_state, rule_changes
+app/app/call-feedback.tsx    👍 / 👎 and the note under each call
+app/app/lessons              lessons and recent ratings, editable by admins
+app/api/slack/interact       Slack button clicks and the "What's wrong?" box
+lib/learning                 feedback store, lessons store, learn step (Claude, before the brief)
+lib/db                       clients, briefs, brief_state, rule_changes, feedback, lessons
 ```
 
 `/` and `/login` are public. `/app` requires a user in the database. `/app/setup` is for super admins only. Super admins invite any role (including super admin). Admins invite members. Admins and super admins change the budget rules; members only read them. You can only remove people below your role; same or higher stays. An invite link is `/invite/[token]`. Cron stays behind `CRON_SECRET`. People are not stored in env vars.
@@ -64,7 +68,7 @@ Secrets stay in `.env` locally and in Railway env in production. Do not commit `
 
 ## Phases
 
-1. One account. Sheet + Meta in, brief out, dashboard.
+1. One account. Sheet + Meta in, brief out, dashboard. Then learning from 👍 / 👎 feedback (see `PLAN.md`).
 2. More clients. Google Ads.
 3. Marketing Hub docs, Trello, and the existing creative tools.
 

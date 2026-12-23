@@ -19,6 +19,8 @@ export const envFields = [
   { key: "PERISCOPE_SPREADSHEET_ID", group: "sheet", hint: "Id from the sheet URL" },
   { key: "PERISCOPE_TAB_NAME", group: "sheet", hint: "Defaults to Periscope Data", optional: true },
   { key: "SLACK_WEBHOOK_URL", group: "slack", hint: "Incoming webhook. Without it, briefs still show here.", optional: true },
+  { key: "SLACK_SIGNING_SECRET", group: "slack", hint: "Turns on 👍 / 👎 buttons in Slack. From the Slack app's Basic Information page.", optional: true },
+  { key: "SLACK_BOT_TOKEN", group: "slack", hint: "Opens the \"What's wrong?\" box after 👎. Bot User OAuth Token (xoxb-).", optional: true },
   { key: "CRON_SECRET", group: "security", hint: "Bearer token for the morning job" },
   { key: "AUTH_SECRET", group: "security", hint: "Signs the login session. Falls back to CRON_SECRET.", optional: true },
 ] as const;

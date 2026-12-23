@@ -4,9 +4,11 @@ import { dayIn, daysBetween } from "@/lib/brief/dates";
 import { listBriefDays, loadDayCalls, type HistoryCall, type HistoryDay } from "@/lib/brief/history";
 import { defaultRules, type Rules } from "@/lib/brief/rules";
 import { briefById } from "@/lib/brief/store";
+import { feedbackForDay, type FeedbackRow } from "@/lib/learning/feedback";
 import type { AdSetRow, Blocker, Brief, CampaignRow, CreativeRow, Kpi, Recommendation } from "@/lib/brief/schema";
 import { currentUser } from "./current-user";
 import { actionMeta, CallChip, OutcomeBadge, RepeatBadge } from "./call";
+import { CallFeedback } from "./call-feedback";
 import { DayNav } from "./day-nav";
 import { dash, isDay, longDay, money, plural, shortDay, splitName } from "./format";
 import { Badge, Callout, Card, PageHeader, StatusIcon } from "./ui";
@@ -542,7 +544,10 @@ function Blockers({ blockers }: { blockers: Blocker[] }) {
 const callOrder = { kill: 0, raise: 1, trim: 2 } as const;
 
 // The call, why, and what should happen, side by side. On a phone each call stacks with its labels.
-function Calls({ calls }: { calls: HistoryCall[] }) {
+// App votes carry an email. Show the part before the @.
+const voterLabel = (row: FeedbackRow) => (row.source === "app" ? row.voterName.split("@")[0] : row.voterName);
+
+function Calls({ calls, briefId, votes, me }: { calls: HistoryCall[]; briefId: string; votes: FeedbackRow[]; me: string }) {
   if (calls.length === 0) {
     return <p className="px-5 py-5 text-sm text-muted">No budget changes for this day.</p>;
   }
@@ -577,6 +582,19 @@ function Calls({ calls }: { calls: HistoryCall[] }) {
               </div>
               <CallText label="Why" text={call.rec.reason} />
               <CallText label="What should happen" text={call.rec.expect ?? null} />
+              <div className="lg:col-span-3">
+                <CallFeedback
+                  briefId={briefId}
+                  targetId={call.targetId}
+                  mine={(() => {
+                    const own = votes.find((v) => v.targetId === call.targetId && v.voter === me);
+                    return own ? { verdict: own.verdict, note: own.note } : null;
+                  })()}
+                  others={votes
+                    .filter((v) => v.targetId === call.targetId && v.voter !== me)
+                    .map((v) => ({ verdict: v.verdict, note: v.note, name: voterLabel(v), source: v.source }))}
+                />
+              </div>
             </li>
           );
         })}
@@ -679,6 +697,7 @@ export async function BriefPageBody({ searchParams }: { searchParams: Promise<Re
   const dayList = days.map((item) => item.day);
   const chosen = isDay(wanted) ? days.find((item) => item.day === wanted) : days[0];
   const [row, dayCalls] = chosen ? await Promise.all([briefById(chosen.id), loadDayCalls(chosen.day)]) : [null, null];
+  const votes = row?.clientId && chosen ? await feedbackForDay(row.clientId, chosen.day) : [];
 
   if (!chosen || !row?.brief || !dayCalls) {
     return (
@@ -740,8 +759,30 @@ export async function BriefPageBody({ searchParams }: { searchParams: Promise<Re
           Look at this before changing budgets. <TabLink to="issues">See issues</TabLink>
         </Callout>
       ) : null}
-      <Card title="Budget changes" flush>
-        <Calls calls={calls} />
+      {b.learned?.length ? (
+        <Callout tone="info" title="Learned from your feedback this morning">
+          <ul className="flex flex-col gap-1">
+            {b.learned.map((lesson, i) => (
+              <li key={i}>{lesson}</li>
+            ))}
+          </ul>
+          <Link href="/app/lessons" className="mt-1 inline-block font-medium text-fg underline underline-offset-2">
+            See all lessons
+          </Link>
+        </Callout>
+      ) : null}
+      {b.ruleIdeas?.length ? (
+        <Callout tone="warning" title="Feedback Maestro can't follow under the current rules">
+          <ul className="flex flex-col gap-1">
+            {b.ruleIdeas.map((idea, i) => (
+              <li key={i}>{idea}</li>
+            ))}
+          </ul>
+          <span className="mt-1 block">The rules win until someone changes them.</span>
+        </Callout>
+      ) : null}
+      <Card title="Budget changes" description={calls.length > 0 ? "Tap 👍 or 👎 under a call. Maestro learns from it." : undefined} flush>
+        <Calls calls={calls} briefId={chosen.id} votes={votes} me={user.email} />
       </Card>
       <div className={`grid items-start gap-4 ${previous ? "lg:grid-cols-[1.25fr_1fr]" : ""}`}>
         <Card title="Key points">

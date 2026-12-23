@@ -21,7 +21,7 @@ Read-only. Recommendations stay in the brief. This job does not edit Meta.
 - Never raise or trim an ad set where every ad is rejected. Nothing delivers, so the fix is the ads. Raises on Buy Before You Sell are off until Renny says he wants them.
 - The numbers above are starting values. Admins change them on the Rules page, and the next run uses the saved set. Defaults are in `lib/brief/rules.ts`. The rest of these rules stay in code.
 - Five sections, this order: account KPIs, campaigns, ad sets plus new creatives, errors and blockers, then at most six bullets. On the dashboard each section is a tab, and the budget calls and bullets come first as Today. Any past day can be opened. History lists every recommendation by date and whether it was made, worked out from the budgets in the next brief.
-- Every call shows why, and what should happen once it is made. Slack and the dashboard both show all three.
+- Every call shows why, and what should happen once it is made. The dashboard and Slack both show them as a table.
 - Slack only when someone should act, or the run failed. A quiet morning sends nothing.
 - Hidden state carries budgets, kill conditions, and open items into the next run. The UI does not show it.
 - Each run also checks that the sheet refreshed, that yesterday's recommendations were actually made, and that nothing else changed on its own.

@@ -271,7 +271,7 @@ export async function runBrief(
     if (!process.env.SLACK_WEBHOOK_URL?.trim()) slack = "not configured";
     else {
       try {
-        await notifySlack(slackText(brief, options.appUrl));
+        await notifySlack(slackText(brief, options.appUrl), slackBlocks(brief, options.appUrl));
         await markNotified(briefId);
         slack = "sent";
       } catch (error) {
@@ -292,39 +292,87 @@ export async function runBrief(
   };
 }
 
-// Slack has no tables, so each call is a short block: the call, then why, then what should happen.
-export function slackText(brief: Brief, appUrl?: string) {
-  const lines = [`*Maestro brief for ${brief.account.name ?? brief.account.id}, ${brief.asOf}*`];
-  if (brief.status !== "ok") lines.push(`Run status: ${brief.status}.`);
-  lines.push(...brief.bullets.map((b) => `• ${b}`));
+type SlackCall = { name: string; rec: Recommendation };
 
+function briefCalls(brief: Brief): SlackCall[] {
   const calls = [
     ...brief.campaigns.map((c) => ({ name: c.name, rec: c.recommendation })),
     ...brief.adSetsAndCreatives.groups.flatMap((g) => g.adSets.map((a) => ({ name: a.name, rec: a.recommendation }))),
   ].flatMap(({ name, rec }) => (rec ? [{ name, rec }] : []));
   const order = { kill: 0, raise: 1, trim: 2 } as const;
-  calls.sort((a, b) => order[a.rec.action] - order[b.rec.action]);
+  return calls.sort((a, b) => order[a.rec.action] - order[b.rec.action]);
+}
 
+const callLabel = (rec: Recommendation) =>
+  rec.action === "kill"
+    ? "Turn off"
+    : `${rec.action === "raise" ? "Raise" : "Trim"} ${money(rec.budgetFrom)} → ${money(rec.budgetTo)}`;
+
+const repeatNote = (brief: Brief, rec: Recommendation) =>
+  rec.firstAsOf && rec.firstAsOf < brief.asOf ? `repeat since ${rec.firstAsOf}, not done yet` : null;
+
+function briefHead(brief: Brief) {
+  const lines = [`*Maestro brief for ${brief.account.name ?? brief.account.id}, ${brief.asOf}*`];
+  if (brief.status !== "ok") lines.push(`Run status: ${brief.status}.`);
+  lines.push(...brief.bullets.map((b) => `• ${b}`));
+  return lines.join("\n");
+}
+
+const criticalLines = (brief: Brief) =>
+  brief.blockers.filter((b) => b.severity === "critical").map((b) => `• ${b.text}`);
+
+// Plain text version. Slack shows it in notifications, and it is sent alone if Slack refuses the table.
+export function slackText(brief: Brief, appUrl?: string) {
+  const lines = [briefHead(brief)];
+  const calls = briefCalls(brief);
   if (calls.length > 0) {
     lines.push("", "*Calls*");
     calls.forEach(({ name, rec }, i) => {
-      const again = rec.firstAsOf && rec.firstAsOf < brief.asOf ? ` _(repeat since ${rec.firstAsOf}, not done yet)_` : "";
-      const call =
-        rec.action === "kill"
-          ? "Turn off"
-          : `${rec.action === "raise" ? "Raise" : "Trim"} ${money(rec.budgetFrom)} → ${money(rec.budgetTo)}`;
+      const again = repeatNote(brief, rec);
       if (i > 0) lines.push("");
-      lines.push(`*${i + 1}. ${call}: ${readableName(name)}*${again}`);
+      lines.push(`*${i + 1}. ${callLabel(rec)}: ${readableName(name)}*${again ? ` _(${again})_` : ""}`);
       lines.push(`>*Why:* ${rec.reason}`);
       if (rec.expect) lines.push(`>*What should happen:* ${rec.expect}`);
     });
   }
-
-  const critical = brief.blockers.filter((b) => b.severity === "critical");
-  if (critical.length > 0) {
-    lines.push("", "*Critical*", ...critical.map((b) => `• ${b.text}`));
-  }
-
+  const critical = criticalLines(brief);
+  if (critical.length > 0) lines.push("", "*Critical*", ...critical);
   if (appUrl) lines.push("", `<${appUrl}/app|Open the brief>`);
   return lines.join("\n");
+}
+
+// Slack caps a section at 3,000 characters and all table cells in a message at 10,000.
+const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+const section = (text: string) => ({ type: "section", text: { type: "mrkdwn", text: clip(text, 3000) } });
+const cell = (text: string) => ({ type: "raw_text", text });
+
+// The calls go in a real Slack table: the call, the ad set, why, and what should happen.
+export function slackBlocks(brief: Brief, appUrl?: string) {
+  const blocks: object[] = [section(briefHead(brief))];
+  const calls = briefCalls(brief);
+  if (calls.length > 0) {
+    // Long write-ups are cut so the table stays under Slack's limit. The full text is in the app.
+    const budget = Math.floor(9000 / calls.length);
+    const long = Math.max(120, Math.floor((budget - 120) / 2));
+    blocks.push(section("*Calls*"), {
+      type: "table",
+      column_settings: [{ is_wrapped: true }, { is_wrapped: true }, { is_wrapped: true }, { is_wrapped: true }],
+      rows: [
+        [cell("Call"), cell("Ad set"), cell("Why"), cell("What should happen")],
+        ...calls.map(({ name, rec }) => {
+          const again = repeatNote(brief, rec);
+          return [
+            cell(again ? `${callLabel(rec)} (${again})` : callLabel(rec)),
+            cell(clip(readableName(name), 100)),
+            cell(clip(rec.reason, long)),
+            cell(clip(rec.expect ?? "—", long)),
+          ];
+        }),
+      ],
+    });
+  }
+  const critical = criticalLines(brief);
+  if (critical.length > 0) blocks.push(section(["*Critical*", ...critical].join("\n")));
+  if (appUrl) blocks.push(section(`<${appUrl}/app|Open the brief>`));
+  return blocks;
 }

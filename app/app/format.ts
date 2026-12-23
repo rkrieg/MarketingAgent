@@ -32,9 +32,4 @@ export function isDay(value: unknown): value is string {
 
 // Ad set names carry the creative in brackets: "US_TopPerformers_18+_M/F_P - [LowballOffersV5]".
 // Show that part first and keep the full name underneath so it still matches Ads Manager.
-export function splitName(name: string) {
-  const parts = [...name.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1]).filter((part) => !part.includes("."));
-  const title = parts.at(-1);
-  if (!title) return { title: name, detail: null };
-  return { title, detail: name };
-}
+export { nameParts as splitName } from "@/lib/brief/names";

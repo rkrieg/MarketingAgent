@@ -539,47 +539,61 @@ function Blockers({ blockers }: { blockers: Blocker[] }) {
   );
 }
 
-const callGroups = [
-  { action: "kill", label: "Turn off" },
-  { action: "raise", label: "Raise budget" },
-  { action: "trim", label: "Trim budget" },
-] as const;
+const callOrder = { kill: 0, raise: 1, trim: 2 } as const;
 
+// The call, why, and what should happen, side by side. On a phone each call stacks with its labels.
 function Calls({ calls }: { calls: HistoryCall[] }) {
   if (calls.length === 0) {
     return <p className="px-5 py-5 text-sm text-muted">No budget changes for this day.</p>;
   }
-  return callGroups.map((group) => {
-    const items = calls.filter((call) => call.rec.action === group.action);
-    if (items.length === 0) return null;
-    const style = actionMeta[group.action];
-    return (
-      <section key={group.action} className="border-t border-line first:border-t-0">
-        <h3 className="flex items-center gap-2 px-5 pb-1 pt-4 text-[13px] font-medium text-fg">
-          <span className={`size-2 rounded-full ${style.dot}`} />
-          {group.label}
-          <span className="font-normal text-subtle">{items.length}</span>
-        </h3>
-        <ul className="pb-2">
-          {items.map((call) => (
-            <li key={call.key} className="flex items-start justify-between gap-4 px-5 py-2.5" title={call.name}>
-              <span className="flex min-w-0 flex-col gap-1">
-                <span className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-sm text-fg [overflow-wrap:anywhere]">{splitName(call.name).title}</span>
+  const sorted = [...calls].sort((a, b) => callOrder[a.rec.action] - callOrder[b.rec.action]);
+  const columns = "lg:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-6";
+  return (
+    <div>
+      <div className={`hidden border-b border-line px-5 py-2.5 text-xs font-medium text-subtle ${columns}`}>
+        <span>Call</span>
+        <span>Why</span>
+        <span>What should happen</span>
+      </div>
+      <ul className="divide-y divide-line">
+        {sorted.map((call) => {
+          const style = actionMeta[call.rec.action];
+          return (
+            <li key={call.key} className={`flex flex-col gap-3 px-5 py-4 ${columns}`} title={call.name}>
+              <div className="flex min-w-0 flex-col items-start gap-1.5">
+                <span className="flex items-center gap-2 text-sm font-semibold">
+                  <span className={`size-2 shrink-0 rounded-full ${style.dot}`} />
+                  <span className={style.text}>
+                    {call.rec.action === "kill"
+                      ? "Turn off"
+                      : `${style.label} ${money(call.rec.budgetFrom)} → ${money(call.rec.budgetTo)}`}
+                  </span>
+                </span>
+                <span className="text-sm text-fg [overflow-wrap:anywhere]">{splitName(call.name).title}</span>
+                <span className="flex flex-wrap gap-1.5">
                   <RepeatBadge firstDay={call.firstDay} />
                   {call.outcome.state !== "waiting" ? <OutcomeBadge outcome={call.outcome} /> : null}
                 </span>
-                <span className="text-xs leading-snug text-muted">{call.rec.reason}</span>
-              </span>
-              <span className={`shrink-0 text-sm font-medium tabular-nums ${style.text}`}>
-                {call.rec.action === "kill" ? "Off" : `${money(call.rec.budgetFrom)} → ${money(call.rec.budgetTo)}`}
-              </span>
+              </div>
+              <CallText label="Why" text={call.rec.reason} />
+              <CallText label="What should happen" text={call.rec.expect ?? null} />
             </li>
-          ))}
-        </ul>
-      </section>
-    );
-  });
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function CallText({ label, text }: { label: string; text: string | null }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <span className="text-xs font-medium text-subtle lg:hidden">{label}</span>
+      <span className={`text-[13px] leading-relaxed [overflow-wrap:anywhere] ${text ? "text-body" : "text-faint"}`}>
+        {text ?? "Older briefs did not write this."}
+      </span>
+    </div>
+  );
 }
 
 // What happened to the calls in the brief before this one.
@@ -726,23 +740,21 @@ export async function BriefPageBody({ searchParams }: { searchParams: Promise<Re
           Look at this before changing budgets. <TabLink to="issues">See issues</TabLink>
         </Callout>
       ) : null}
-      <div className="grid items-start gap-4 lg:grid-cols-[1.25fr_1fr]">
-        <Card title="Budget changes" flush>
-          <Calls calls={calls} />
+      <Card title="Budget changes" flush>
+        <Calls calls={calls} />
+      </Card>
+      <div className={`grid items-start gap-4 ${previous ? "lg:grid-cols-[1.25fr_1fr]" : ""}`}>
+        <Card title="Key points">
+          <ul className="flex flex-col gap-3.5">
+            {b.bullets.map((bullet, i) => (
+              <li key={i} className="flex gap-3 text-sm leading-relaxed text-body">
+                <span aria-hidden className="mt-[9px] size-1.5 shrink-0 rounded-full bg-faint" />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{bullet}</span>
+              </li>
+            ))}
+          </ul>
         </Card>
-        <div className="flex flex-col gap-4">
-          <Card title="Key points">
-            <ul className="flex flex-col gap-3.5">
-              {b.bullets.map((bullet, i) => (
-                <li key={i} className="flex gap-3 text-sm leading-relaxed text-body">
-                  <span aria-hidden className="mt-[9px] size-1.5 shrink-0 rounded-full bg-faint" />
-                  <span className="min-w-0 [overflow-wrap:anywhere]">{bullet}</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-          {previous ? <FollowUp previous={previous} /> : null}
-        </div>
+        {previous ? <FollowUp previous={previous} /> : null}
       </div>
     </div>
   );

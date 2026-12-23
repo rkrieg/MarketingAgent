@@ -15,6 +15,7 @@ export const judgmentSchema = z.object({
       action: z.enum(["raise", "trim", "kill"]),
       budgetTo: z.number().nullable(),
       reason: z.string(),
+      expect: z.string(),
     }),
   ),
   blockers: z.array(
@@ -48,10 +49,12 @@ Budget rules. The object that owns the budget has "checks" (ABO ad set, or CBO c
 - Trim on CPL. Only when checks.trimEligible is true. budgetTo below the current dailyBudget.
 - The ${rules.cooldownDays}-day cooldown, ${rules.raiseMinLeads} lifetime leads before a raise, and the check that no single day carries more than ${rules.topDayPct}% are already applied in raiseEligible / trimEligible. You may still hold an eligible one if the facts give you a reason; say why in a bullet only if it matters.
 - Ad sets that are new (isNew)${rules.killNeverLead ? " or have never had a lead" : ""} use the kill ladder, not raise or trim. killGate "gate1" means $${rules.killNoLeadSpend} spent with zero leads. "gate2" means $${rules.killHighCplSpend} spent with CPL above ${rules.killHighCplMultiple}x account CPL. No ROAS gate. Recommend "kill" (budgetTo null) for every ad set with a killGate.
-- An ad set where every ad is rejected is never raised.${rules.bbysRaises ? "" : " Buy Before You Sell is never raised for now: say its spend stays where it is, not that it should grow."}
+- An ad set where every ad is rejected gets no raise and no trim: nothing delivers, so a budget change does nothing. The fix is the ads, which code already lists as a critical blocker.${rules.bbysRaises ? "" : " Buy Before You Sell is never raised for now: say its spend stays where it is, not that it should grow."}
 - targetId is the id of the campaign or ad set that owns the budget, exactly as in FACTS.
 
-Each recommendation "reason" is one short plain sentence with the deciding numbers, e.g. "14d ROAS 1.4x account on 180 lifetime leads, cooldown clear."
+Each call is shown in a table beside its "reason" and "expect". The reader acts on the reason, so it carries the context.
+- reason: one or two plain sentences. What the numbers show, and why this call and not another (why trim and not turn off, why only this much). Use the deciding numbers. E.g. "Leads cost $62 over 7 days and $58 over 14, both well above the account's $41. Trim, not off, because it still brings about 9 leads a week."
+- expect: one plain sentence on what should happen once the call is made, and when to look again. E.g. "About $23 a day less spend and a lead or two fewer a week, with cost per lead moving toward the account's $41. Look again after the ${rules.cooldownDays}-day cooldown." Only use numbers from FACTS or the difference between the old and new budget. Say what should happen, never promise it.
 
 Blockers: FACTS.blockers were found by code. Do not repeat them. Add only what they miss and the data shows: tracking that looks broken (spend with zero leads across a whole campaign, a sudden lead drop to zero), a landing page or pixel that looks off, a kill condition from PREVIOUS_STATE that has now tripped. Revenue arrives days after a lead, so low revenue on something started in the last 14 days is not a sign of broken tracking. Severity critical only when money is being wasted right now or the data cannot be trusted.
 

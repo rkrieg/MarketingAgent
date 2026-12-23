@@ -41,6 +41,12 @@ function CallRow({ call }: { call: HistoryCall }) {
         <span className="text-sm font-medium text-fg [overflow-wrap:anywhere]">{title}</span>
         {detail ? <span className="text-xs text-subtle [overflow-wrap:anywhere]">{detail}</span> : null}
         <span className="pt-0.5 text-[13px] leading-snug text-muted">{call.rec.reason}</span>
+        {call.rec.expect ? (
+          <span className="text-[13px] leading-snug text-muted">
+            <span className="font-medium text-subtle">What should happen: </span>
+            {call.rec.expect}
+          </span>
+        ) : null}
       </div>
       <div className="flex flex-wrap items-start gap-1.5 sm:max-w-[260px] sm:justify-end">
         <RepeatBadge firstDay={call.firstDay} />

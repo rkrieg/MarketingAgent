@@ -25,6 +25,8 @@ export const recommendationSchema = z.object({
   budgetFrom: num,
   budgetTo: num,
   reason: z.string(),
+  // What should happen once the call is made. Missing on briefs saved before this was added.
+  expect: z.string().optional(),
   // The brief that first made this same call, when it is still not done. Set in code.
   firstAsOf: z.string().optional(),
 });

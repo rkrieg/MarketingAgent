@@ -265,6 +265,8 @@ export function buildFacts(input: FactsInput): Facts {
       trimBlocked.push(`one day carries over ${topDay} the spend`);
     }
     if (!object.dailyBudget) trimBlocked.push("no daily budget here");
+    // Nothing delivers, so a budget change does nothing. The fix is the ads, already a critical blocker.
+    if (rejectedAdSets.has(object.id)) trimBlocked.push("every ad in it is rejected");
 
     return {
       roasVsAccount,
@@ -596,7 +598,7 @@ function metaBlockers(meta: MetaSnapshot, adsInPlay: MetaAd[]): Blocker[] {
   for (const id of fullyRejectedAdSets(adsInPlay)) {
     out.push({
       severity: "critical",
-      text: `Ad set ${adSetName.get(id) ?? id} is on but every ad in it is disapproved, so nothing is delivering.`,
+      text: `Ad set ${adSetName.get(id) ?? id} is on but every ad in it is disapproved, so nothing is delivering. Fix or replace the ads; a budget change does nothing until then.`,
     });
   }
 

@@ -4,6 +4,7 @@ import type { PeriscopeData } from "@/lib/periscope/parse";
 import { notifySlack } from "@/lib/slack/notify";
 import { briefWindows, dayIn } from "./dates";
 import { buildFacts, money, type Facts } from "./facts";
+import { readableName } from "./names";
 import { judge, type Judgment } from "./judge";
 import { loadRules } from "./rule-store";
 import { briefSchema, type Blocker, type Brief, type BriefState, type Recommendation } from "./schema";
@@ -96,7 +97,7 @@ export function applyJudgment(facts: Facts, judgment: Judgment, previous: BriefS
         dropped.push(`kill ${target.name}: not on a kill gate`);
         continue;
       }
-      accept(target, { action: "kill", budgetFrom: target.dailyBudget, budgetTo: null, reason: rec.reason });
+      accept(target, { action: "kill", budgetFrom: target.dailyBudget, budgetTo: null, reason: rec.reason, expect: rec.expect });
       continue;
     }
 
@@ -116,7 +117,7 @@ export function applyJudgment(facts: Facts, judgment: Judgment, previous: BriefS
         dropped.push(`raise ${target.name}: budgetTo not above current`);
         continue;
       }
-      accept(target, { action: "raise", budgetFrom: from, budgetTo: to, reason: rec.reason });
+      accept(target, { action: "raise", budgetFrom: from, budgetTo: to, reason: rec.reason, expect: rec.expect });
       continue;
     }
 
@@ -129,7 +130,7 @@ export function applyJudgment(facts: Facts, judgment: Judgment, previous: BriefS
       dropped.push(`trim ${target.name}: budgetTo not below current`);
       continue;
     }
-    accept(target, { action: "trim", budgetFrom: from, budgetTo: to, reason: rec.reason });
+    accept(target, { action: "trim", budgetFrom: from, budgetTo: to, reason: rec.reason, expect: rec.expect });
   }
 
   for (const group of facts.adSetsAndCreatives.groups) {
@@ -144,6 +145,9 @@ export function applyJudgment(facts: Facts, judgment: Judgment, previous: BriefS
           a.killGate === "gate1"
             ? `Spent over ${money(rules.killNoLeadSpend)} with no leads.`
             : `Spent over ${money(rules.killHighCplSpend)} with leads costing more than ${rules.killHighCplMultiple}x the account average.`,
+        expect: a.dailyBudget
+          ? `Stops about ${money(a.dailyBudget)} a day going to an ad set that is not paying off.`
+          : "Stops spend going to an ad set that is not paying off.",
       });
     }
   }
@@ -267,7 +271,7 @@ export async function runBrief(
     if (!process.env.SLACK_WEBHOOK_URL?.trim()) slack = "not configured";
     else {
       try {
-        await notifySlack(slackText(brief, made, options.appUrl));
+        await notifySlack(slackText(brief, options.appUrl));
         await markNotified(briefId);
         slack = "sent";
       } catch (error) {
@@ -288,21 +292,32 @@ export async function runBrief(
   };
 }
 
-function slackText(brief: Brief, made: BriefState["recommendations"], appUrl?: string) {
+// Slack has no tables, so each call is a short block: the call, then why, then what should happen.
+export function slackText(brief: Brief, appUrl?: string) {
   const lines = [`*Maestro brief for ${brief.account.name ?? brief.account.id}, ${brief.asOf}*`];
   if (brief.status !== "ok") lines.push(`Run status: ${brief.status}.`);
   lines.push(...brief.bullets.map((b) => `• ${b}`));
 
-  if (made.length > 0) {
+  const calls = [
+    ...brief.campaigns.map((c) => ({ name: c.name, rec: c.recommendation })),
+    ...brief.adSetsAndCreatives.groups.flatMap((g) => g.adSets.map((a) => ({ name: a.name, rec: a.recommendation }))),
+  ].flatMap(({ name, rec }) => (rec ? [{ name, rec }] : []));
+  const order = { kill: 0, raise: 1, trim: 2 } as const;
+  calls.sort((a, b) => order[a.rec.action] - order[b.rec.action]);
+
+  if (calls.length > 0) {
     lines.push("", "*Calls*");
-    for (const rec of made) {
-      const again = rec.firstAsOf && rec.firstAsOf < brief.asOf ? " (repeat, not done yet)" : "";
-      lines.push(
+    calls.forEach(({ name, rec }, i) => {
+      const again = rec.firstAsOf && rec.firstAsOf < brief.asOf ? ` _(repeat since ${rec.firstAsOf}, not done yet)_` : "";
+      const call =
         rec.action === "kill"
-          ? `• Turn off ${rec.name}${again}`
-          : `• ${rec.action === "raise" ? "Raise" : "Trim"} ${rec.name}: ${money(rec.budgetFrom)} to ${money(rec.budgetTo)}${again}`,
-      );
-    }
+          ? "Turn off"
+          : `${rec.action === "raise" ? "Raise" : "Trim"} ${money(rec.budgetFrom)} → ${money(rec.budgetTo)}`;
+      if (i > 0) lines.push("");
+      lines.push(`*${i + 1}. ${call}: ${readableName(name)}*${again}`);
+      lines.push(`>*Why:* ${rec.reason}`);
+      if (rec.expect) lines.push(`>*What should happen:* ${rec.expect}`);
+    });
   }
 
   const critical = brief.blockers.filter((b) => b.severity === "critical");

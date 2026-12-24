@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-export function CopyButton({ value }: { value: string }) {
+export function CopyButton({ value, label = "Copy link" }: { value: string; label?: string }) {
   const [copied, setCopied] = useState(false);
 
   return (
@@ -15,7 +15,7 @@ export function CopyButton({ value }: { value: string }) {
       }}
       className="inline-flex h-8 items-center rounded-md border border-line-strong px-2.5 text-[13px] text-body transition hover:border-subtle hover:text-fg"
     >
-      {copied ? "Copied" : "Copy link"}
+      {copied ? "Copied" : label}
     </button>
   );
 }

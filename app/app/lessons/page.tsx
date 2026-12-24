@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { addDays, dayIn } from "@/lib/brief/dates";
 import { ruleClientId } from "@/lib/brief/rule-store";
-import { callLine, feedbackByIds, feedbackSince, type FeedbackRow } from "@/lib/learning/feedback";
+import { callLine, feedbackByIds, feedbackSince, voterLabel as who, type FeedbackRow } from "@/lib/learning/feedback";
+import { recentRuleIdeas } from "@/lib/learning/learn";
 import { activeLessons, removedLessons } from "@/lib/learning/lessons";
 import { canEditRules } from "@/lib/users";
 import { currentUser } from "../current-user";
@@ -20,7 +21,7 @@ function when(date: Date) {
   return date.toLocaleDateString("en-US", { timeZone: TIMEZONE, month: "short", day: "numeric", year: "numeric" });
 }
 
-const who = (row: FeedbackRow) => (row.source === "app" ? row.voterName.split("@")[0] : `${row.voterName} in Slack`);
+const rating = (row: FeedbackRow) => (row.verdict === "up" ? "👍" : row.verdict === "down" ? "👎" : "💬");
 
 async function LessonsBody() {
   const user = await currentUser();
@@ -31,10 +32,11 @@ async function LessonsBody() {
     return <Callout tone="info" title="Lessons start after the first daily brief." />;
   }
 
-  const [active, removed, recent] = await Promise.all([
+  const [active, removed, recent, ideas] = await Promise.all([
     activeLessons(clientId),
     removedLessons(clientId),
     feedbackSince(clientId, addDays(dayIn(TIMEZONE), -30)),
+    recentRuleIdeas(clientId),
   ]);
   const sources = await feedbackByIds([...new Set(active.flatMap((l) => l.feedbackIds))]);
   const byId = new Map(sources.map((row) => [row.id, row]));
@@ -52,13 +54,14 @@ async function LessonsBody() {
         const row = byId.get(id);
         if (!row) return [];
         const call = callLine(row.targetName, row.action, row.budgetFrom, row.budgetTo);
-        const rating = row.verdict === "up" ? "👍" : "👎";
-        return [{ who: who(row), text: `${rating} ${call} (${longDay(row.day)})${row.note ? ` — “${row.note}”` : ""}` }];
+        return [{ who: who(row), text: `${rating(row)} ${call} (${longDay(row.day)})${row.note ? ` — “${row.note}”` : ""}` }];
       }),
     };
   });
 
   const downs = recent.filter((r) => r.verdict === "down").length;
+  const ups = recent.filter((r) => r.verdict === "up").length;
+  const notes = recent.length - ups - downs;
 
   return (
     <>
@@ -72,12 +75,30 @@ async function LessonsBody() {
         <LessonsList lessons={items} canEdit={canEdit} />
       </Card>
 
+      {ideas.length > 0 ? (
+        <Card
+          title="Feedback Maestro can't follow under the current rules"
+          description="From the last two weeks. The rules win until an admin changes them on the Rules page."
+        >
+          <ul className="flex flex-col gap-2">
+            {ideas.map((idea) => (
+              <li key={idea} className="text-sm text-body [overflow-wrap:anywhere]">
+                {idea}
+              </li>
+            ))}
+          </ul>
+          <Link href="/app/rules" className="mt-3 inline-block text-[13px] font-medium text-fg underline underline-offset-2">
+            Open the Rules page
+          </Link>
+        </Card>
+      ) : null}
+
       <Card
         title="Feedback, last 30 days"
         description={
           recent.length === 0
-            ? "No ratings yet. Tap 👍 or 👎 under any call on the brief, or in Slack."
-            : `${recent.length - downs} 👍 and ${downs} 👎. Maestro reads new ones each morning before it writes the brief.`
+            ? "No feedback yet. Tap 👍 or 👎 under any call on the brief or in Slack, or tell Maestro in Claude."
+            : `${ups} 👍, ${downs} 👎${notes ? `, ${notes} 💬 general ${notes === 1 ? "note" : "notes"}` : ""}. Maestro learns from new feedback about a minute after it comes in.`
         }
         flush={recent.length > 0}
       >
@@ -86,15 +107,19 @@ async function LessonsBody() {
             {recent.map((row) => (
               <li key={row.id} className="flex flex-col gap-1 px-5 py-3">
                 <span className="flex flex-wrap items-center gap-2 text-sm text-fg">
-                  <span aria-hidden>{row.verdict === "up" ? "👍" : "👎"}</span>
+                  <span aria-hidden>{rating(row)}</span>
                   <span className="min-w-0 [overflow-wrap:anywhere]">{callLine(row.targetName, row.action, row.budgetFrom, row.budgetTo)}</span>
                 </span>
                 {row.note ? <span className="text-[13px] leading-snug text-body [overflow-wrap:anywhere]">“{row.note}”</span> : null}
                 <span className="text-xs text-subtle">
                   {who(row)} ·{" "}
-                  <Link href={`/app?date=${row.day}`} className="underline underline-offset-2 hover:text-fg">
-                    {longDay(row.day)} brief
-                  </Link>
+                  {row.targetId ? (
+                    <Link href={`/app?date=${row.day}`} className="underline underline-offset-2 hover:text-fg">
+                      {longDay(row.day)} brief
+                    </Link>
+                  ) : (
+                    longDay(row.day)
+                  )}
                 </span>
               </li>
             ))}
@@ -125,7 +150,7 @@ export default function LessonsPage() {
     <div className="flex max-w-3xl flex-col gap-6">
       <PageHeader
         title="Lessons"
-        description="What Maestro learned from your 👍 and 👎. The Rules page sets the numbers. Lessons cover the rest."
+        description="What Maestro learned from your feedback: 👍 and 👎 in the app and Slack, and what you tell it in Claude. The Rules page sets the numbers. Lessons cover the rest."
       />
       <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-raised" />}>
         <LessonsBody />

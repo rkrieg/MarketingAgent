@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { callLine as line, findCall, saveVote, type RatedCall, type Verdict, type Voter } from "@/lib/learning/feedback";
+import { learnSoon } from "@/lib/learning/learn";
 import {
   NOTE_ACTION,
   NOTE_BLOCK,
@@ -75,7 +76,8 @@ async function record(
     }
     await saveVote(call, voter, verdict, note);
     const text = thanks(call);
-    if (responseUrl && text) await replyToClick(responseUrl, text);
+    if (responseUrl && text) await replyToClick(responseUrl, text).catch(() => {});
+    await learnSoon(call.clientId);
   } catch (error) {
     console.error("slack feedback failed", error);
     if (responseUrl) await replyToClick(responseUrl, "Couldn't save that. Please rate the call in the app instead.").catch(() => {});
@@ -134,7 +136,7 @@ export async function POST(request: Request) {
     after(() =>
       record(context.briefId, context.targetId, voter, "down", note, context.responseUrl || undefined, (call) =>
         note?.trim()
-          ? `Thanks. Your note on ${callLine(call)} is saved. Maestro reads it tomorrow morning.`
+          ? `Thanks. Your note on ${callLine(call)} is saved. Maestro learns from it in a minute or two.`
           : `Saved 👎 for ${callLine(call)}.`,
       ),
     );

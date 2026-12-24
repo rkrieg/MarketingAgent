@@ -1,5 +1,7 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
+  index,
   jsonb,
   numeric,
   pgEnum,
@@ -73,9 +75,10 @@ export const ruleChanges = pgTable("rule_changes", {
 
 export const feedbackVerdict = pgEnum("feedback_verdict", ["up", "down"]);
 
-// A 👍 or 👎 on one call, from the app or Slack. One per person per call per day: a new vote replaces the old one.
+// A 👍 or 👎 on one call, from the app, Slack, or Claude. One per person per call per day: a new vote replaces the old one.
 // The call is copied in, so the feedback still reads right after the brief is gone.
-// voter is an email for the app and "slack:<user id>" for Slack.
+// A general note (said in Claude, not about one call) has no target, action, reason, or verdict. Its day is the day it was given.
+// voter is an email for the app and Claude, and "slack:<user id>" for Slack.
 export const feedback = pgTable(
   "feedback",
   {
@@ -84,13 +87,13 @@ export const feedback = pgTable(
       .notNull()
       .references(() => clients.id),
     day: text("day").notNull(),
-    targetId: text("target_id").notNull(),
-    targetName: text("target_name").notNull(),
-    action: text("action").notNull(),
+    targetId: text("target_id"),
+    targetName: text("target_name"),
+    action: text("action"),
     budgetFrom: numeric("budget_from", { mode: "number" }),
     budgetTo: numeric("budget_to", { mode: "number" }),
-    reason: text("reason").notNull(),
-    verdict: feedbackVerdict("verdict").notNull(),
+    reason: text("reason"),
+    verdict: feedbackVerdict("verdict"),
     note: text("note"),
     voter: text("voter").notNull(),
     voterName: text("voter_name").notNull(),
@@ -98,6 +101,7 @@ export const feedback = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
+  // Postgres treats null targets as distinct, so general notes never collide.
   (table) => [uniqueIndex("feedback_one_vote").on(table.clientId, table.day, table.targetId, table.voter)],
 );
 
@@ -118,3 +122,42 @@ export const lessons = pgTable("lessons", {
   removedAt: timestamp("removed_at", { withTimezone: true }),
   removedBy: text("removed_by"),
 });
+
+// A personal key for the Maestro connector in Claude. Only the SHA-256 of the key is stored; the key is shown once.
+export const apiKeys = pgTable("api_keys", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  keyHash: text("key_hash").notNull().unique(),
+  // The first characters, so people can tell their keys apart.
+  hint: text("hint").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+});
+
+// One row per learning run, a minute after feedback or before the morning brief.
+// A row with no finishedAt is the run in progress: only one per client at a time.
+// The brief lists what was learned and the rule ideas from the runs since the last brief.
+export const learnRuns = pgTable(
+  "learn_runs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => clients.id),
+    trigger: text("trigger").notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).defaultNow().notNull(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    // Whether Claude was asked. False when there was nothing new.
+    asked: boolean("asked").notNull().default(false),
+    learned: jsonb("learned").$type<string[]>().notNull().default([]),
+    ruleIdeas: jsonb("rule_ideas").$type<string[]>().notNull().default([]),
+    error: text("error"),
+  },
+  (table) => [
+    uniqueIndex("learn_runs_one_running").on(table.clientId).where(sql`${table.finishedAt} is null`),
+    index("learn_runs_client_started").on(table.clientId, table.startedAt),
+  ],
+);

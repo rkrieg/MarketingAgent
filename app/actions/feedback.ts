@@ -1,9 +1,11 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { after } from "next/server";
 import { currentUser } from "@/app/app/current-user";
 import { ruleClientId } from "@/lib/brief/rule-store";
 import { findCall, removeVote, saveVote, type Voter } from "@/lib/learning/feedback";
+import { learnSoon } from "@/lib/learning/learn";
 import { addLesson, editLesson, LESSON_MAX, removeLesson } from "@/lib/learning/lessons";
 import { canEditRules } from "@/lib/users";
 
@@ -29,6 +31,7 @@ export async function rateCall(
   const voter: Voter = { id: user.email, name: user.email, source: "app" };
   if (verdict === null) await removeVote(call, voter);
   else await saveVote(call, voter, verdict, verdict === "down" ? note : null);
+  if (verdict !== null) after(() => learnSoon(call.clientId));
   refresh();
   return { ok: true };
 }

@@ -12,6 +12,7 @@ const baseNav: NavItem[] = [
   { href: "/app/history", label: "History", icon: "history" },
   { href: "/app/rules", label: "Rules", icon: "rules" },
   { href: "/app/lessons", label: "Lessons", icon: "lessons" },
+  { href: "/app/claude", label: "Claude", icon: "claude" },
   { href: "/app/team", label: "Team", icon: "team" },
 ];
 

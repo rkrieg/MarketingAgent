@@ -128,7 +128,7 @@ export function CallFeedback({
           {notes.map((n, i) => (
             <li key={i} className="text-[12px] leading-snug text-muted [overflow-wrap:anywhere]">
               <span className="font-medium text-body">{n.name}</span>
-              {n.source === "slack" ? " in Slack" : ""}: “{n.note}”
+              {n.source === "slack" ? " in Slack" : n.source === "claude" ? " in Claude" : ""}: “{n.note}”
             </li>
           ))}
         </ul>

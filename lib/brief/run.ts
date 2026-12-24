@@ -1,7 +1,7 @@
 import { readMetaAccount, readMetaSnapshot, type MetaAccount, type MetaSnapshot } from "@/lib/meta/snapshot";
 import { readPeriscope } from "@/lib/periscope/client";
 import type { PeriscopeData } from "@/lib/periscope/parse";
-import { learnFromFeedback } from "@/lib/learning/learn";
+import { learningForBrief } from "@/lib/learning/learn";
 import { notifySlack, slackButtonsOn } from "@/lib/slack/notify";
 import { briefWindows, dayIn } from "./dates";
 import { buildFacts, money, type Facts } from "./facts";
@@ -190,8 +190,8 @@ export async function runBrief(
   const rules = await loadRules(client.id);
   const today = dayIn(account.timezone);
   const windows = briefWindows(today);
-  // Feedback people gave since the last run becomes lessons before today's brief is written.
-  const learning = await learnFromFeedback(client.id, today, await lastRanAt(client.id), rules);
+  // Feedback is learned a minute after it comes in. This catches anything left, and gathers what was learned since the last brief.
+  const learning = await learningForBrief(client.id, today, await lastRanAt(client.id), rules);
 
   const metaUp = sourceErrors.length === 0;
   const [sheetResult, metaResult] = await Promise.allSettled([
@@ -227,7 +227,7 @@ export async function runBrief(
   const { made, dropped } = judgment ? applyJudgment(facts, judgment, previous) : { made: [], dropped: [] };
   const blockers = [...facts.blockers, ...(judgment?.blockers ?? [])];
   if (learning.error) {
-    blockers.push({ severity: "info", text: `Maestro could not learn from feedback this morning: ${learning.error}` });
+    blockers.push({ severity: "info", text: `Maestro could not learn from feedback before this brief: ${learning.error}` });
   }
   if (judgeError) {
     blockers.unshift({ severity: "critical", text: `The write-up step failed: ${judgeError}` });

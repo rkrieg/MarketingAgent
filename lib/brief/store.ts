@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { briefState, briefs, clients } from "@/lib/db/schema";
 import { briefSchema, briefStateSchema, type Brief, type BriefState } from "./schema";
@@ -55,6 +55,17 @@ export async function lastRanAt(clientId: string) {
     .orderBy(desc(briefs.ranAt))
     .limit(1);
   return row?.ranAt ?? null;
+}
+
+/** The ad account's timezone, from the latest brief. */
+export async function accountTimezone(clientId: string) {
+  const [row] = await getDb()
+    .select({ timezone: sql<string | null>`${briefs.payload}->'account'->>'timezone'` })
+    .from(briefs)
+    .where(eq(briefs.clientId, clientId))
+    .orderBy(desc(briefs.ranAt))
+    .limit(1);
+  return row?.timezone ?? null;
 }
 
 export async function markNotified(briefId: string) {

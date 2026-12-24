@@ -37,7 +37,7 @@ export function LessonsList({ lessons, canEdit }: { lessons: LessonItem[]; canEd
     <div className="flex flex-col">
       {lessons.length === 0 ? (
         <p className="px-5 py-5 text-sm text-muted">
-          No lessons yet. When people tap 👎 on a call and say why, Maestro writes lessons here.
+          No lessons yet. When people tap 👎 on a call and say why, or tell Maestro in Claude, Maestro writes lessons here.
           {canEdit ? " You can also add one yourself below." : ""}
         </p>
       ) : (

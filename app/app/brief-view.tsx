@@ -544,10 +544,11 @@ function Blockers({ blockers }: { blockers: Blocker[] }) {
 const callOrder = { kill: 0, raise: 1, trim: 2 } as const;
 
 // The call, why, and what should happen, side by side. On a phone each call stacks with its labels.
-// App votes carry an email. Show the part before the @.
-const voterLabel = (row: FeedbackRow) => (row.source === "app" ? row.voterName.split("@")[0] : row.voterName);
+// App and Claude votes carry an email. Show the part before the @.
+const voterLabel = (row: FeedbackRow) => (row.source === "slack" ? row.voterName : row.voterName.split("@")[0]);
+type CallVote = FeedbackRow & { targetId: string; verdict: "up" | "down" };
 
-function Calls({ calls, briefId, votes, me }: { calls: HistoryCall[]; briefId: string; votes: FeedbackRow[]; me: string }) {
+function Calls({ calls, briefId, votes, me }: { calls: HistoryCall[]; briefId: string; votes: CallVote[]; me: string }) {
   if (calls.length === 0) {
     return <p className="px-5 py-5 text-sm text-muted">No budget changes for this day.</p>;
   }
@@ -697,7 +698,10 @@ export async function BriefPageBody({ searchParams }: { searchParams: Promise<Re
   const dayList = days.map((item) => item.day);
   const chosen = isDay(wanted) ? days.find((item) => item.day === wanted) : days[0];
   const [row, dayCalls] = chosen ? await Promise.all([briefById(chosen.id), loadDayCalls(chosen.day)]) : [null, null];
-  const votes = row?.clientId && chosen ? await feedbackForDay(row.clientId, chosen.day) : [];
+  // General notes from Claude share the day but belong to no call.
+  const votes = (row?.clientId && chosen ? await feedbackForDay(row.clientId, chosen.day) : []).filter(
+    (v): v is CallVote => v.targetId !== null && v.verdict !== null,
+  );
 
   if (!chosen || !row?.brief || !dayCalls) {
     return (
@@ -760,7 +764,7 @@ export async function BriefPageBody({ searchParams }: { searchParams: Promise<Re
         </Callout>
       ) : null}
       {b.learned?.length ? (
-        <Callout tone="info" title="Learned from your feedback this morning">
+        <Callout tone="info" title="Learned from your feedback since the last brief">
           <ul className="flex flex-col gap-1">
             {b.learned.map((lesson, i) => (
               <li key={i}>{lesson}</li>

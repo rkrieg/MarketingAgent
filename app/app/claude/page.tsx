@@ -1,0 +1,114 @@
+import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { Suspense } from "react";
+import { listKeys } from "@/lib/connector/keys";
+import { CopyButton } from "../copy-button";
+import { currentUser } from "../current-user";
+import { Card, PageHeader } from "../ui";
+import { Keys, type KeyItem } from "./keys";
+
+export const metadata: Metadata = { title: "Claude · Maestro" };
+
+function when(date: Date) {
+  return date.toLocaleDateString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", year: "numeric" });
+}
+
+const examples = [
+  "Pull today's Maestro brief and tell me what you'd do differently.",
+  "The trim on LandmanWife2 is wrong. It just had a bad weekend.",
+  "Tell Maestro: don't change budgets on weekends.",
+  "What has Maestro learned from me so far?",
+];
+
+async function ClaudeBody() {
+  const user = await currentUser();
+  if (!user) return null;
+
+  const head = await headers();
+  const host = head.get("x-forwarded-host") ?? head.get("host") ?? "";
+  const proto = head.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  const url = `${proto}://${host}/api/mcp`;
+
+  const keys: KeyItem[] = (await listKeys(user.id)).map((key) => ({
+    id: key.id,
+    hint: key.hint,
+    meta: `Made ${when(key.createdAt)} · ${key.lastUsedAt ? `Last used ${when(key.lastUsedAt)}` : "Not used yet"}`,
+  }));
+
+  const step = "flex gap-3 text-sm text-body";
+  const num = "grid size-6 shrink-0 place-items-center rounded-full bg-raised text-xs font-semibold text-fg";
+
+  return (
+    <>
+      <Card title="Connect Maestro to your Claude" description="Once, about a minute. Works on the Claude website and the desktop app.">
+        <ol className="flex flex-col gap-4">
+          <li className={step}>
+            <span className={num}>1</span>
+            <span>Make a key below and copy it.</span>
+          </li>
+          <li className={step}>
+            <span className={num}>2</span>
+            <span>
+              In Claude, open{" "}
+              <a href="https://claude.ai/customize/connectors" target="_blank" rel="noreferrer" className="font-medium text-fg underline underline-offset-2">
+                Connectors
+              </a>
+              , click <b className="font-medium text-fg">+ Add</b>, then <b className="font-medium text-fg">Add custom connector</b>.
+            </span>
+          </li>
+          <li className={step}>
+            <span className={num}>3</span>
+            <span className="flex min-w-0 flex-col gap-2">
+              <span>
+                Name it <b className="font-medium text-fg">Maestro</b> and paste this address, then click <b className="font-medium text-fg">Continue</b>:
+              </span>
+              <span className="flex flex-wrap items-center gap-2">
+                <code className="rounded-lg border border-line-strong bg-field px-3 py-1.5 font-mono text-[13px] text-fg [overflow-wrap:anywhere]">{url}</code>
+                <CopyButton value={url} label="Copy address" />
+              </span>
+            </span>
+          </li>
+          <li className={step}>
+            <span className={num}>4</span>
+            <span>
+              For sign-in, pick <b className="font-medium text-fg">API key</b>, paste your key, keep{" "}
+              <b className="font-medium text-fg">Send as: Authorization: Bearer</b>, and click <b className="font-medium text-fg">Add</b>.
+            </span>
+          </li>
+          <li className={step}>
+            <span className={num}>5</span>
+            <span>
+              In a chat, click <b className="font-medium text-fg">+</b>, then <b className="font-medium text-fg">Connectors</b>, and turn Maestro on. Claude asks before saving feedback the first time; pick{" "}
+              <b className="font-medium text-fg">Allow always</b> to skip that.
+            </span>
+          </li>
+        </ol>
+      </Card>
+
+      <Card title="Things to say" description="Talk normally. When you agree or disagree with a call, Claude saves it for Maestro, which learns from it a minute later.">
+        <ul className="flex flex-col gap-2">
+          {examples.map((example) => (
+            <li key={example} className="rounded-lg bg-raised px-3 py-2 text-sm text-body">
+              “{example}”
+            </li>
+          ))}
+        </ul>
+      </Card>
+
+      <Card title="Your keys" description="Each key works only for you. Feedback you give in Claude is saved under your name. Remove a key to stop it working." flush>
+        <Keys keys={keys} />
+      </Card>
+    </>
+  );
+}
+
+export default function ClaudePage() {
+  return (
+    <div className="flex max-w-3xl flex-col gap-6">
+      <PageHeader title="Claude" description="Use Maestro inside your own Claude chat: read the brief, compare, and give feedback by talking." />
+      <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-raised" />}>
+        <ClaudeBody />
+      </Suspense>
+    </div>
+  );
+}

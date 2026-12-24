@@ -29,12 +29,19 @@ Read-only. Recommendations stay in the brief. This job does not edit Meta.
 
 ## Learning from feedback
 
-- People rate each call 👍 or 👎, with an optional note on 👎. One vote per person per call per day; a new vote replaces the old one.
-- Each morning, before the brief is written, Maestro reads the last 30 days of ratings. When there are new ones, Claude turns a clearly general note, or the same 👎 twice, into a lesson. At most 3 a day, 30 in use.
+- People rate each call 👍 or 👎, with an optional note on 👎, in the app, in Slack, or by talking to their own Claude. One vote per person per call per day; a new vote replaces the old one.
+- In Claude, people can also leave a general note that isn't about one call ("don't change budgets on weekends").
+- About a minute after feedback comes in (quiet for a minute, so a burst is learned together), Maestro reads the last 30 days of feedback. Claude turns a clearly general note, or the same 👎 twice, into a lesson. At most 3 per run, 30 in use. One run per account at a time. The morning run learns anything left before the brief.
 - The brief follows the lessons and sees the last 14 days of ratings. Lessons never get around the budget rules: code still checks every call.
-- Lessons that change a number rule are not written. Those belong on the Rules page.
+- Lessons that change a number rule are not written. Those show as "can't follow under the current rules" for an admin to decide on the Rules page.
 - The Lessons page lists lessons and recent ratings. Admins add, edit, and remove lessons; members read. A removed lesson is kept so Maestro does not learn it again.
-- A brief that learned something says so on Today and in Slack.
+- A brief lists what was learned since the last brief, on Today and in Slack.
+
+## Maestro in Claude
+
+- A remote MCP connector at `/api/mcp` (stateless, official MCP SDK). People add it in their own Claude as a custom connector.
+- Each person makes a personal key on `/app/claude`. Claude sends it as `Authorization: Bearer`. Only its hash is stored. Feedback is saved under that person.
+- Tools: `get_brief` (latest or by date), `get_lessons` (lessons, rule ideas, budget rules, recent feedback), `give_feedback` (on one call, or a general note). It reads Maestro's data only. No Meta writes.
 
 ## Stack
 
@@ -49,6 +56,7 @@ Read-only. Recommendations stay in the brief. This job does not edit Meta.
 | Schedule | Railway cron hits `GET /api/cron/brief` |
 | Alerts | Slack incoming webhook |
 | Feedback in Slack | Slack app Interactivity posts clicks to `POST /api/slack/interact`, checked with the signing secret. The bot token opens the note box. |
+| Maestro in Claude | Remote MCP server at `/api/mcp` with `@modelcontextprotocol/server`, personal keys from `/app/claude` |
 | Deploy | Railway |
 
 ## Build order

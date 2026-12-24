@@ -165,7 +165,7 @@ export const briefSchema = z.object({
   notify: z.boolean(),
   // The budget rules this run used. Missing on briefs saved before rules could be changed.
   rules: rulesSchema.optional(),
-  // Lessons Maestro learned from feedback this morning. Missing on briefs saved before learning existed.
+  // Lessons Maestro learned from feedback since the last brief. Missing on briefs saved before learning existed.
   learned: z.array(z.string()).optional(),
   // Feedback the fixed rules stop Maestro from following, for a person to decide on.
   ruleIdeas: z.array(z.string()).optional(),

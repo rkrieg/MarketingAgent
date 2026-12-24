@@ -6,7 +6,7 @@ import { listBriefDays, loadDayCalls, type HistoryCall } from "@/lib/brief/histo
 import { readableName } from "@/lib/brief/names";
 import { ruleInfo, ruleKeys, showRule } from "@/lib/brief/rules";
 import { loadRules, ruleClientId } from "@/lib/brief/rule-store";
-import type { Brief, Kpi } from "@/lib/brief/schema";
+import type { Brief, Checks, Kpi } from "@/lib/brief/schema";
 import { accountTimezone, briefById } from "@/lib/brief/store";
 import {
   callLine,
@@ -49,6 +49,21 @@ const problem = (message: string) => ({ ...text(message), isError: true });
 const kpi = (k: Kpi) => ({ spend: k.spend, leads: k.leads, cpl: k.cpl, revenue: k.revenue, rpl: k.rpl, roas: k.roas });
 const pct = (value: number | null) => (value === null ? null : `${Math.round(value * 1000) / 10}%`);
 
+// Where each budget stands against the rules, so Claude doesn't have to guess.
+const budgetChecks = (c: Checks | null) =>
+  c
+    ? {
+        lastBudgetChange: c.lastBudgetChange,
+        inCooldown: !c.cooldownClear,
+        raiseCandidate: c.raiseCandidate,
+        raiseBlockedBy: c.raiseBlockedBy,
+        trimCandidate: c.trimCandidate,
+        trimBlockedBy: c.trimBlockedBy,
+        cplVsAccount7: c.cplVsAccount7,
+        cplVsAccount14: c.cplVsAccount14,
+      }
+    : null;
+
 const rating = (row: FeedbackRow) => (row.verdict === "up" ? "👍" : row.verdict === "down" ? "👎" : null);
 
 function callsOut(brief: Brief, calls: HistoryCall[], votes: FeedbackRow[]) {
@@ -76,7 +91,8 @@ function briefOut(brief: Brief, briefDay: string, calls: HistoryCall[], votes: F
     status: brief.status,
     link: appUrl ? `${appUrl}/app?date=${briefDay}` : null,
     howToRead:
-      "Money is in dollars. Spend, leads, CPL, revenue, RPL and ROAS come from the Periscope sheet. Budgets, status, learning stage, hook rate and hold rate come from Meta. Revenue, RPL and ROAS windows end two days earlier than spend and leads, because revenue lags.",
+      "Money is in dollars. Spend, leads, CPL, revenue, RPL and ROAS come from the Periscope sheet. Budgets, status, learning stage, hook rate and hold rate come from Meta. Revenue, RPL and ROAS windows end two days earlier than spend and leads, because revenue lags. budgetChecks shows where each budget stands against budgetRules: inCooldown means its budget changed too recently to change again; a trim candidate has cost per lead above the account (cplVsAccount over 1) in both windows; raiseBlockedBy and trimBlockedBy list what stopped a candidate. Only campaigns or ad sets that own their budget have budgetChecks. When you disagree with a call, say whether it's against a rule or a different judgment.",
+    budgetRules: brief.rules ? ruleKeys.map((key) => ({ rule: ruleInfo[key].label, value: showRule(key, brief.rules![key]) })) : null,
     keyPoints: brief.bullets,
     issues: brief.blockers.map((b) => ({ severity: b.severity, text: b.text })),
     calls: callsOut(brief, calls, votes),
@@ -92,8 +108,7 @@ function briefOut(brief: Brief, briefDay: string, calls: HistoryCall[], votes: F
       last7: kpi(c.d7),
       last14: kpi(c.d14),
       roasVsAccount: c.roasVsAccount,
-      raiseBlockedBy: c.checks?.raiseBlockedBy ?? [],
-      trimBlockedBy: c.checks?.trimBlockedBy ?? [],
+      budgetChecks: budgetChecks(c.checks),
     })),
     adSets: brief.adSetsAndCreatives.groups.map((g) => ({
       campaign: g.campaignName,
@@ -109,8 +124,7 @@ function briefOut(brief: Brief, briefDay: string, calls: HistoryCall[], votes: F
         last14: kpi(a.d14),
         hookRate: pct(a.hookRate),
         holdRate: pct(a.holdRate),
-        raiseBlockedBy: a.checks?.raiseBlockedBy ?? [],
-        trimBlockedBy: a.checks?.trimBlockedBy ?? [],
+        budgetChecks: budgetChecks(a.checks),
       })),
     })),
     newCreatives: brief.adSetsAndCreatives.newCreatives.map((c) => ({

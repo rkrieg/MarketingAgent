@@ -78,7 +78,7 @@ async function ClaudeBody() {
           <li className={step}>
             <span className={num}>5</span>
             <span>
-              In a chat, click <b className="font-medium text-fg">+</b>, then <b className="font-medium text-fg">Connectors</b>, and turn Maestro on. Claude asks before saving feedback the first time; pick{" "}
+              In a chat, click <b className="font-medium text-fg">+</b>, then <b className="font-medium text-fg">Plugins</b>, then <b className="font-medium text-fg">Connectors</b>, and turn Maestro on. Claude asks before saving feedback the first time; pick{" "}
               <b className="font-medium text-fg">Allow always</b> to skip that.
             </span>
           </li>

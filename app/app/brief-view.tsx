@@ -551,6 +551,7 @@ const voterLabel = (row: FeedbackRow) => (row.source === "slack" ? row.voterName
 type CallVote = FeedbackRow & { targetId: string; verdict: "up" | "down" };
 
 function Calls({ calls, briefId, votes, me }: { calls: HistoryCall[]; briefId: string; votes: CallVote[]; me: string }) {
+  const rated = new Set(votes.filter((v) => v.voter === me).map((v) => v.targetId));
   if (calls.length === 0) {
     return <p className="px-5 py-5 text-sm text-muted">No budget changes for this day.</p>;
   }
@@ -566,8 +567,9 @@ function Calls({ calls, briefId, votes, me }: { calls: HistoryCall[]; briefId: s
       <ul className="divide-y divide-line">
         {sorted.map((call) => {
           const style = actionMeta[call.rec.action];
+          const done = rated.has(call.targetId);
           return (
-            <li key={call.key} className={`flex flex-col gap-3 px-5 py-4 ${columns}`} title={call.name}>
+            <li key={call.key} className={`flex flex-col gap-3 border-l-2 px-5 py-4 transition ${done ? "border-l-transparent bg-raised/40" : "border-l-primary"} ${columns}`} title={call.name}>
               <div className="flex min-w-0 flex-col items-start gap-1.5">
                 <span className="flex items-center gap-2 text-sm font-semibold">
                   <span className={`size-2 shrink-0 rounded-full ${style.dot}`} />
@@ -582,10 +584,7 @@ function Calls({ calls, briefId, votes, me }: { calls: HistoryCall[]; briefId: s
                   <RepeatBadge firstDay={call.firstDay} />
                   {call.outcome.state !== "waiting" ? <OutcomeBadge outcome={call.outcome} /> : null}
                 </span>
-              </div>
-              <CallText label="Why" text={call.rec.reason} />
-              <CallText label="What should happen" text={call.rec.expect ?? null} />
-              <div className="lg:col-span-3">
+                <div className="mt-1.5 w-full">
                 <CallFeedback
                   briefId={briefId}
                   targetId={call.targetId}
@@ -597,12 +596,28 @@ function Calls({ calls, briefId, votes, me }: { calls: HistoryCall[]; briefId: s
                     .filter((v) => v.targetId === call.targetId && v.voter !== me)
                     .map((v) => ({ verdict: v.verdict, note: v.note, name: voterLabel(v), source: v.source }))}
                 />
+                </div>
               </div>
+              <CallText label="Why" text={call.rec.reason} />
+              <CallText label="What should happen" text={call.rec.expect ?? null} />
             </li>
           );
         })}
       </ul>
     </div>
+  );
+}
+
+// How many of the day's calls this person has answered.
+function ReviewProgress({ done, total }: { done: number; total: number }) {
+  const all = done >= total;
+  return (
+    <span className="flex items-center gap-2 text-[13px] text-muted">
+      <span className="h-1.5 w-20 overflow-hidden rounded-full bg-line" aria-hidden>
+        <span className={`block h-full rounded-full ${all ? "bg-good" : "bg-primary"}`} style={{ width: `${Math.round((done / total) * 100)}%` }} />
+      </span>
+      <span className={`tabular-nums ${all ? "font-medium text-good" : ""}`}>{all ? "All reviewed" : `${done} of ${total} reviewed`}</span>
+    </span>
   );
 }
 
@@ -625,7 +640,8 @@ function FollowUp({ previous }: { previous: HistoryDay }) {
   const other = total - done - open;
   return (
     <Card
-      title={`Last advice, ${longDay(previous.day)}`}
+      title={`What happened to ${new Date(`${previous.day}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" })}'s calls`}
+      description={`The brief from ${longDay(previous.day)}, checked against Meta.`}
       action={
         <Link href={`/app?date=${previous.day}`} className="text-[13px] font-medium text-muted underline underline-offset-2 hover:text-fg">
           Open
@@ -738,6 +754,8 @@ export async function BriefPageBody({ searchParams }: { searchParams: Promise<Re
 
   const allAdSets = b.adSetsAndCreatives.groups.flatMap((g) => g.adSets);
   const { calls, previous } = dayCalls;
+  const mine = new Set(votes.filter((v) => v.voter === user.email).map((v) => v.targetId));
+  const reviewed = calls.filter((call) => mine.has(call.targetId)).length;
   const issues = b.blockers.filter((blocker) => !isFollowUp(blocker));
   const isLatest = chosen.day === dayList[0];
   // The run is once a day, so a gap of two days means at least one was missed.
@@ -787,23 +805,27 @@ export async function BriefPageBody({ searchParams }: { searchParams: Promise<Re
           <span className="mt-1 block">The rules win until someone changes them.</span>
         </Callout>
       ) : null}
-      <Card title="Budget changes" description={calls.length > 0 ? "Tap 👍 or 👎 under a call, or say what you think below. Maestro learns from both." : undefined} flush>
+      <Card
+        title="Budget changes"
+        description={calls.length > 0 ? "Answer each call with 👍 or 👎, or tell Maestro about them all at once. It learns from both." : undefined}
+        action={calls.length > 0 ? <ReviewProgress done={reviewed} total={calls.length} /> : undefined}
+        flush
+      >
+        {calls.length > 0 ? (
+          <div className="flex flex-col gap-2 border-b border-line bg-raised/50 px-5 py-4">
+            <p className="text-[13px] text-body">
+              <span className="font-medium text-fg">Review them all at once:</span> type or say your take on any of the calls below, and how you
+              want things done from now on. Maestro marks each call you mention.
+            </p>
+            <TellMaestro
+              briefId={chosen.id}
+              compact
+              rows={4}
+              placeholder={`e.g. The ${readableName(calls[0].name)} call is right. Don't turn anything off before Friday.`}
+            />
+          </div>
+        ) : null}
         <Calls calls={calls} briefId={chosen.id} votes={votes} me={user.email} />
-        <div className="flex flex-col gap-2 border-t border-line px-5 py-4">
-          <p className="text-sm font-medium text-fg">Anything off today? Tell Maestro</p>
-          <p className="-mt-1 text-[13px] text-muted">
-            Talk about any call above, or how you want things done from now on. Maestro keeps your words, rates the calls you mention, and turns the rest into lessons.
-          </p>
-          <TellMaestro
-            briefId={chosen.id}
-            rows={3}
-            placeholder={
-              calls.length > 0
-                ? `e.g. Don't ${calls[0].rec.action === "kill" ? "turn off" : calls[0].rec.action} ${readableName(calls[0].name)} yet, give it till Friday. And never trim on weekends.`
-                : "e.g. Never trim on weekends. Give new video ad sets 5 days before turning them off."
-            }
-          />
-        </div>
       </Card>
       <div className={`grid items-start gap-4 ${previous ? "lg:grid-cols-[1.25fr_1fr]" : ""}`}>
         <Card title="Key points">

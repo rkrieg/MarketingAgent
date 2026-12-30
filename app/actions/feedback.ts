@@ -34,7 +34,7 @@ export async function rateCall(
 
   const voter: Voter = { id: user.email, name: user.email, source: "app" };
   if (verdict === null) await removeVote(call, voter);
-  else await saveVote(call, voter, verdict, verdict === "down" ? note : null);
+  else await saveVote(call, voter, verdict, note);
   if (verdict !== null) after(() => learnSoon(call.clientId));
   refresh();
   return { ok: true };

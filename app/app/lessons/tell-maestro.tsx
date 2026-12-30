@@ -1,74 +1,35 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { settleClashAction, tellMaestroAboutBrief, tellMaestroAction } from "@/app/actions/feedback";
+import { MicButton, useSpeech } from "../speech";
 import { Badge, Callout, ghostButton, inputClass, primaryButton } from "../ui";
 
 const MAX = 20_000;
-
-// The browser's own speech-to-text, where it has one (Chrome, Edge, Safari).
-type Recognition = {
-  continuous: boolean;
-  interimResults: boolean;
-  lang: string;
-  start: () => void;
-  stop: () => void;
-  onresult: ((event: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
-  onend: (() => void) | null;
-  onerror: (() => void) | null;
-};
-type RecognitionClass = new () => Recognition;
-
-function speechClass(): RecognitionClass | null {
-  if (typeof window === "undefined") return null;
-  const w = window as unknown as { SpeechRecognition?: RecognitionClass; webkitSpeechRecognition?: RecognitionClass };
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
-}
-
-const noSubscribe = () => () => {};
 
 const DEFAULT_PLACEHOLDER =
   "e.g. Never trim more than 15% at once. Give new video ad sets 5 days before turning them off. Don't touch BBYS budgets on 7-day numbers, it lags about a week.";
 
 // With a briefId, the words are read against that brief's calls: a reaction to a call is saved as 👍 / 👎 with a note.
-export function TellMaestro({ briefId, placeholder = DEFAULT_PLACEHOLDER, rows = 5 }: { briefId?: string; placeholder?: string; rows?: number }) {
+// compact: one short box with the buttons beside it, for the top of the brief's budget changes.
+export function TellMaestro({
+  briefId,
+  placeholder = DEFAULT_PLACEHOLDER,
+  rows = 5,
+  compact = false,
+}: {
+  briefId?: string;
+  placeholder?: string;
+  rows?: number;
+  compact?: boolean;
+}) {
   const [words, setWords] = useState("");
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<{ tone: "critical" | "good"; text: string } | null>(null);
-  const [listening, setListening] = useState(false);
-  // Known only in the browser. The server renders without the mic button.
-  const canSpeak = useSyncExternalStore(noSubscribe, () => speechClass() !== null, () => false);
-  const recognition = useRef<Recognition | null>(null);
-
-  useEffect(() => () => recognition.current?.stop(), []);
-
-  const toggleMic = () => {
-    if (listening) {
-      recognition.current?.stop();
-      return;
-    }
-    const Speech = speechClass();
-    if (!Speech) return;
-    const r = new Speech();
-    r.continuous = true;
-    r.interimResults = false;
-    r.lang = "en-US";
-    r.onresult = (event) => {
-      let heard = "";
-      for (let i = event.resultIndex; i < event.results.length; i += 1) {
-        if (event.results[i].isFinal) heard += event.results[i][0].transcript;
-      }
-      if (heard.trim()) setWords((current) => `${current}${current && !current.endsWith(" ") ? " " : ""}${heard.trim()}`);
-    };
-    r.onend = () => setListening(false);
-    r.onerror = () => setListening(false);
-    recognition.current = r;
-    r.start();
-    setListening(true);
-  };
+  const speech = useSpeech(setWords);
 
   const send = () => {
-    recognition.current?.stop();
+    speech.stop();
     startTransition(async () => {
       setMessage(null);
       try {
@@ -83,6 +44,27 @@ export function TellMaestro({ briefId, placeholder = DEFAULT_PLACEHOLDER, rows =
     });
   };
 
+  const sendButton = (
+    <button type="submit" disabled={pending || !words.trim()} className={`${primaryButton} h-8 px-3 text-[13px] disabled:opacity-60`}>
+      {pending ? "Maestro is reading…" : "Send to Maestro"}
+    </button>
+  );
+  const box = (
+    <textarea
+      aria-label={briefId ? "Your take on today's calls" : "Your guidelines"}
+      value={words}
+      maxLength={MAX}
+      rows={compact && !words ? 1 : rows}
+      disabled={pending}
+      onChange={(event) => setWords(event.target.value)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && words.trim()) event.currentTarget.form?.requestSubmit();
+      }}
+      placeholder={placeholder}
+      className={`${inputClass} h-auto py-2 leading-snug ${compact ? "min-h-9 flex-1 resize-y" : "min-h-28"}`}
+    />
+  );
+
   return (
     <form
       className="flex flex-col gap-3"
@@ -91,27 +73,24 @@ export function TellMaestro({ briefId, placeholder = DEFAULT_PLACEHOLDER, rows =
         send();
       }}
     >
-      <textarea
-        aria-label="Your guidelines"
-        value={words}
-        maxLength={MAX}
-        rows={rows}
-        disabled={pending}
-        onChange={(event) => setWords(event.target.value)}
-        placeholder={placeholder}
-        className={`${inputClass} h-auto min-h-28 py-2 leading-snug`}
-      />
-      <span className="flex flex-wrap items-center gap-2">
-        <button type="submit" disabled={pending || !words.trim()} className={`${primaryButton} h-8 px-3 text-[13px] disabled:opacity-60`}>
-          {pending ? "Maestro is reading…" : "Send to Maestro"}
-        </button>
-        {canSpeak ? (
-          <button type="button" onClick={toggleMic} disabled={pending} className={ghostButton} aria-pressed={listening}>
-            {listening ? "● Stop listening" : "🎙 Say it"}
-          </button>
-        ) : null}
-        <span className="text-xs text-subtle">Paste notes, type, or say it. Maestro keeps your exact words.</span>
-      </span>
+      {compact ? (
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+          {box}
+          <span className="flex shrink-0 items-center gap-2">
+            <MicButton speech={speech} disabled={pending} />
+            {sendButton}
+          </span>
+        </div>
+      ) : (
+        <>
+          {box}
+          <span className="flex flex-wrap items-center gap-2">
+            {sendButton}
+            <MicButton speech={speech} disabled={pending} />
+            <span className="text-xs text-subtle">Paste notes, type, or say it. Maestro keeps your exact words.</span>
+          </span>
+        </>
+      )}
       {message ? <Callout tone={message.tone} title={message.text} /> : null}
     </form>
   );

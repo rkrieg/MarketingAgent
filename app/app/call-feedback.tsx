@@ -2,12 +2,13 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import { rateCall } from "@/app/actions/feedback";
+import { MicButton, useSpeech } from "./speech";
 import { ghostButton, inputClass, primaryButton } from "./ui";
 
 export type Vote = { verdict: "up" | "down"; note: string | null };
 export type OtherVote = Vote & { name: string; source: string };
 
-// 👍 / 👎 under one call. 👎 asks what's wrong. Maestro reads both the next morning.
+// 👍 / 👎 on one call, and a note in the person's words, typed or said. 👎 asks why straight away.
 export function CallFeedback({
   briefId,
   targetId,
@@ -24,6 +25,7 @@ export function CallFeedback({
   const [writing, setWriting] = useState(false);
   const [draft, setDraft] = useState(mine?.note ?? "");
   const [message, setMessage] = useState<string | null>(null);
+  const speech = useSpeech(setDraft);
 
   const send = (verdict: "up" | "down" | null, note?: string | null, after?: () => void) =>
     startTransition(async () => {
@@ -38,24 +40,29 @@ export function CallFeedback({
       }
     });
 
+  const close = () => {
+    speech.stop();
+    setWriting(false);
+  };
+
   const click = (verdict: "up" | "down") => {
     if (vote?.verdict === verdict) {
-      setWriting(false);
+      close();
       send(null);
       return;
     }
     if (verdict === "down") {
       setDraft("");
       setWriting(true);
-    } else setWriting(false);
+    } else close();
     send(verdict);
   };
 
   const ups = others.filter((o) => o.verdict === "up").length + (vote?.verdict === "up" ? 1 : 0);
   const downs = others.filter((o) => o.verdict === "down").length + (vote?.verdict === "down" ? 1 : 0);
   const notes = [
-    ...(vote?.verdict === "down" && vote.note && !writing ? [{ name: "You", source: "app", note: vote.note, mine: true }] : []),
-    ...others.flatMap((o) => (o.verdict === "down" && o.note ? [{ name: o.name, source: o.source, note: o.note, mine: false }] : [])),
+    ...(vote?.note && !writing ? [{ name: "You", source: "app", verdict: vote.verdict, note: vote.note }] : []),
+    ...others.flatMap((o) => (o.note ? [{ name: o.name, source: o.source, verdict: o.verdict, note: o.note }] : [])),
   ];
 
   const button = (verdict: "up" | "down", label: string, count: number) => {
@@ -68,39 +75,47 @@ export function CallFeedback({
         disabled={pending}
         onClick={() => click(verdict)}
         title={on ? "Tap again to take it back" : undefined}
-        className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[12px] font-medium transition disabled:opacity-60 ${
-          on ? tone : "border-line text-muted hover:bg-raised hover:text-fg"
+        className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[13px] font-medium transition disabled:opacity-60 ${
+          on ? tone : "border-line text-body hover:bg-raised hover:text-fg"
         }`}
       >
         <span aria-hidden>{verdict === "up" ? "👍" : "👎"}</span>
         {label}
-        {count > 0 ? <span className="tabular-nums text-subtle">{count}</span> : null}
+        {count > 1 ? <span className="tabular-nums text-subtle">{count}</span> : null}
       </button>
     );
   };
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex w-full flex-col gap-2">
       <div className="flex flex-wrap items-center gap-1.5">
         {button("up", "Good call", ups)}
         {button("down", "Not right", downs)}
-        {vote?.verdict === "down" && !writing ? (
-          <button type="button" onClick={() => { setDraft(vote.note ?? ""); setWriting(true); }} className={ghostButton}>
-            {vote.note ? "Edit note" : "Add a note"}
+        {vote && !writing ? (
+          <button
+            type="button"
+            onClick={() => {
+              setDraft(vote.note ?? "");
+              setWriting(true);
+            }}
+            className={ghostButton}
+          >
+            {vote.note ? "Edit note" : "+ Note"}
           </button>
         ) : null}
       </div>
 
-      {writing ? (
+      {writing && vote ? (
         <form
-          className="flex max-w-xl flex-col gap-2"
+          className="flex flex-col gap-2"
           onSubmit={(event) => {
             event.preventDefault();
-            send("down", draft, () => setWriting(false));
+            speech.stop();
+            send(vote.verdict, draft, () => setWriting(false));
           }}
         >
           <label className="text-[12px] font-medium text-body" htmlFor={`note-${targetId}`}>
-            What&apos;s wrong? Maestro reads this tomorrow morning.
+            {vote.verdict === "down" ? "Why not? What would you do instead?" : "Anything to add?"}
           </label>
           <textarea
             id={`note-${targetId}`}
@@ -109,15 +124,20 @@ export function CallFeedback({
             rows={2}
             autoFocus
             onChange={(event) => setDraft(event.target.value)}
-            placeholder="e.g. BBYS always lags a week, don't trim it on 7-day numbers"
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) event.currentTarget.form?.requestSubmit();
+              if (event.key === "Escape") close();
+            }}
+            placeholder={vote.verdict === "down" ? "e.g. Too early, give it till Friday" : "e.g. Right, and do the same for the other lowball ad sets"}
             className={`${inputClass} h-auto min-h-16 py-2 leading-snug`}
           />
-          <span className="flex items-center gap-2">
-            <button type="submit" disabled={pending} className={`${primaryButton} h-8 px-3 text-[13px] disabled:opacity-60`}>
-              Save note
+          <span className="flex flex-wrap items-center gap-2">
+            <button type="submit" disabled={pending || !draft.trim()} className={`${primaryButton} h-8 px-3 text-[13px] disabled:opacity-60`}>
+              Save
             </button>
-            <button type="button" onClick={() => setWriting(false)} className={ghostButton}>
-              {vote?.note ? "Cancel" : "Skip"}
+            <MicButton speech={speech} disabled={pending} />
+            <button type="button" onClick={close} className={ghostButton}>
+              {vote.note ? "Cancel" : "Skip"}
             </button>
           </span>
         </form>
@@ -127,6 +147,7 @@ export function CallFeedback({
         <ul className="flex flex-col gap-1">
           {notes.map((n, i) => (
             <li key={i} className="text-[12px] leading-snug text-muted [overflow-wrap:anywhere]">
+              <span aria-hidden>{n.verdict === "up" ? "👍" : "👎"} </span>
               <span className="font-medium text-body">{n.name}</span>
               {n.source === "slack" ? " in Slack" : n.source === "claude" ? " in Claude" : ""}: “{n.note}”
             </li>

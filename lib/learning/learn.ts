@@ -31,7 +31,7 @@ const learnSchema = z.object({
 
 const systemFor = (rules: Rules) => `You help a Meta ads advisor learn from the people who run the account.
 
-Each morning the advisor recommends budget calls (raise, trim, turn off). People rate each call 👍 or 👎, sometimes with a note saying what is wrong. They can also leave a general note that isn't about one call ("call": "General note", no rating), like "don't change budgets on weekends". You run shortly after new feedback comes in, and again before each morning's brief. You get the feedback, the lessons already saved, and lessons a person removed.
+Each morning the advisor recommends budget calls (raise, trim, turn off). People rate each call 👍 or 👎, sometimes with a note: why it is wrong, or what to add. They can also leave a general note that isn't about one call ("call": "General note", no rating), like "don't change budgets on weekends". You run shortly after new feedback comes in, and again before each morning's brief. You get the feedback, the lessons already saved, and lessons a person removed.
 
 Write a new lesson only when the feedback shows something that should change future calls:
 - a note that states a preference or a fact that applies beyond that one day ("BBYS always lags a week, don't trim it on 7-day numbers"), or

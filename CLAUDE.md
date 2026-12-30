@@ -45,7 +45,7 @@ app/app/page.tsx             signed-in home
 app/api/cron/brief/route.ts  morning job
 lib/auth.ts                  session cookie
 lib/periscope                sheet rows
-lib/meta                     read-only Graph calls
+lib/meta                     read-only Graph calls, including the change history (changes.ts)
 lib/brief                    facts (all numbers, in code), judge (Claude), run, store, schema
 app/app/brief-view.tsx       one brief on /app, the latest or ?date=
 app/app/history              every recommendation, with filters
@@ -60,10 +60,12 @@ app/app/call-feedback.tsx    👍 / 👎 and the note under each call
 app/app/lessons              lessons and recent ratings, editable by admins
 app/api/slack/interact       Slack button clicks and the "What's wrong?" box
 lib/learning                 feedback store, lessons store, learn step (Claude, a minute after feedback and before the brief)
+lib/learning/changes.ts      Meta changes with that morning's numbers; habits of the people ticked on Lessons become lessons
+lib/learning/guidance.ts     guidelines told in a person's own words: saved word for word, turned into lessons, clashes flagged
 app/api/mcp                  Maestro connector for Claude (key checked here)
 lib/connector                connector tools (get_brief, get_lessons, give_feedback) and personal keys
 app/app/claude               setup steps and personal keys for the connector
-lib/db                       clients, briefs, brief_state, rule_changes, feedback, lessons, api_keys, learn_runs
+lib/db                       clients, briefs, brief_state, rule_changes, feedback, lessons, api_keys, learn_runs, meta_changes, guidance
 ```
 
 `/` and `/login` are public. `/app` requires a user in the database. `/app/setup` is for super admins only. Super admins invite any role (including super admin). Admins invite members. Admins and super admins change the budget rules; members only read them. You can only remove people below your role; same or higher stays. An invite link is `/invite/[token]`. Cron stays behind `CRON_SECRET`. People are not stored in env vars.
@@ -72,7 +74,7 @@ Secrets stay in `.env` locally and in Railway env in production. Do not commit `
 
 ## Phases
 
-1. One account. Sheet + Meta in, brief out, dashboard. Then learning from 👍 / 👎 feedback, also given by talking in Claude (see `PLAN.md`).
+1. One account. Sheet + Meta in, brief out, dashboard. Then learning from 👍 / 👎 feedback, also given by talking in Claude, from the budget changes of the people ticked on Lessons, and from guidelines told in their own words (see `PLAN.md`).
 2. More clients. Google Ads.
 3. Marketing Hub docs, Trello, and the existing creative tools.
 

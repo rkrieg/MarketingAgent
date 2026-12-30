@@ -10,6 +10,7 @@ export type LessonItem = {
   byMaestro: boolean;
   meta: string;
   from: { who: string; text: string }[];
+  fromLabel: string;
 };
 
 const MAX = 500;
@@ -37,7 +38,7 @@ export function LessonsList({ lessons, canEdit }: { lessons: LessonItem[]; canEd
     <div className="flex flex-col">
       {lessons.length === 0 ? (
         <p className="px-5 py-5 text-sm text-muted">
-          No lessons yet. When people tap 👎 on a call and say why, or tell Maestro in Claude, Maestro writes lessons here.
+          No lessons yet. Maestro writes them here from the Meta changes of the people ticked below, and when people tap 👎 on a call and say why, or tell Maestro in Claude.
           {canEdit ? " You can also add one yourself below." : ""}
         </p>
       ) : (
@@ -109,7 +110,7 @@ export function LessonsList({ lessons, canEdit }: { lessons: LessonItem[]; canEd
               {lesson.from.length > 0 ? (
                 <details className="group text-[13px]">
                   <summary className="cursor-pointer select-none text-muted hover:text-fg">
-                    Learned from {lesson.from.length === 1 ? "1 rating" : `${lesson.from.length} ratings`}
+                    {lesson.fromLabel}
                   </summary>
                   <ul className="mt-2 flex flex-col gap-1.5 border-l border-line pl-3">
                     {lesson.from.map((f, i) => (

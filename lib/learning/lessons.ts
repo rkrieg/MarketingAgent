@@ -3,7 +3,7 @@ import { getDb } from "@/lib/db";
 import { lessons } from "@/lib/db/schema";
 
 // Lessons are standing guidance for the morning brief, in plain words.
-// Maestro writes them from feedback ("maestro"). Admins write or edit them too ("person").
+// Maestro writes them from feedback and from Meta changes by the people it learns from ("maestro"). Admins write or edit them too ("person"), by hand or by telling Maestro in their own words (./guidance).
 // Removing one keeps the row, so Maestro can see it was turned down and not learn it again.
 
 export type Lesson = typeof lessons.$inferSelect;
@@ -30,7 +30,7 @@ export async function removedLessons(clientId: string, limit = 20) {
 
 export async function addLesson(
   clientId: string,
-  input: { text: string; source: "maestro" | "person"; createdBy: string; feedbackIds?: string[] },
+  input: { text: string; source: "maestro" | "person"; createdBy: string; feedbackIds?: string[]; changeIds?: string[]; guidanceIds?: string[] },
 ) {
   const [row] = await getDb()
     .insert(lessons)
@@ -40,6 +40,8 @@ export async function addLesson(
       source: input.source,
       createdBy: input.createdBy,
       feedbackIds: input.feedbackIds ?? [],
+      changeIds: input.changeIds ?? [],
+      guidanceIds: input.guidanceIds ?? [],
     })
     .returning();
   return row;

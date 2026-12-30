@@ -764,7 +764,7 @@ export async function BriefPageBody({ searchParams }: { searchParams: Promise<Re
         </Callout>
       ) : null}
       {b.learned?.length ? (
-        <Callout tone="info" title="Learned from your feedback since the last brief">
+        <Callout tone="info" title="Learned since the last brief">
           <ul className="flex flex-col gap-1">
             {b.learned.map((lesson, i) => (
               <li key={i}>{lesson}</li>

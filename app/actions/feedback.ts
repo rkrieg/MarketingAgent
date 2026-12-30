@@ -3,9 +3,13 @@
 import { refresh } from "next/cache";
 import { after } from "next/server";
 import { currentUser } from "@/app/app/current-user";
-import { ruleClientId } from "@/lib/brief/rule-store";
+import { loadRules, ruleClientId } from "@/lib/brief/rule-store";
 import { findCall, removeVote, saveVote, type Voter } from "@/lib/learning/feedback";
-import { learnSoon } from "@/lib/learning/learn";
+import { accountTimezone } from "@/lib/brief/store";
+import { changeActors, setLearnFrom, syncMetaChanges } from "@/lib/learning/changes";
+import { readPeriscope } from "@/lib/periscope/client";
+import { settleClash, tellMaestro, WORDS_MAX, type GuidanceResult } from "@/lib/learning/guidance";
+import { learnNow, learnSoon } from "@/lib/learning/learn";
 import { addLesson, editLesson, LESSON_MAX, removeLesson } from "@/lib/learning/lessons";
 import { canEditRules } from "@/lib/users";
 
@@ -84,4 +88,64 @@ export async function deleteLesson(id: string): Promise<ActionResult> {
   await removeLesson(who.clientId, id, who.email);
   refresh();
   return { ok: true };
+}
+
+/** Who Maestro learns from in Meta. Only names seen in the account's change history are kept. */
+export async function saveLearnFrom(names: string[]): Promise<ActionResult> {
+  const who = await lessonEditor();
+  if ("error" in who) return who.error;
+  if (!Array.isArray(names) || names.some((name) => typeof name !== "string")) return { ok: false, message: "Pick people from the list." };
+  const known = new Set((await changeActors(who.clientId)).map((a) => a.actor));
+  const picked = names.filter((name) => known.has(name));
+  await setLearnFrom(who.clientId, picked);
+  // Their changes are new to Maestro now. Learn from them in the background.
+  if (picked.length > 0) {
+    const clientId = who.clientId;
+    after(async () => {
+      const run = await learnNow(clientId, "people", { waitMs: 5 * 60_000 });
+      if (run?.error) console.error("learning from Meta changes failed", run.error);
+    });
+  }
+  refresh();
+  return { ok: true };
+}
+
+export type TellResult = ActionResult & { reply?: string };
+
+/** A person's guidelines in their own words. Saved as they are, then turned into lessons. */
+export async function tellMaestroAction(words: string): Promise<TellResult> {
+  const who = await lessonEditor();
+  if ("error" in who) return who.error;
+  const text = typeof words === "string" ? words.trim() : "";
+  if (!text) return { ok: false, message: "Write or say something first." };
+  if (text.length > WORDS_MAX) return { ok: false, message: `Keep it under ${WORDS_MAX.toLocaleString("en-US")} characters, or send it in parts.` };
+  const row = await tellMaestro(who.clientId, who.email, text, await loadRules(who.clientId));
+  refresh();
+  if (row.error) return { ok: false, message: "Your words are saved, but Maestro couldn't read them just now. Try again in a minute." };
+  return { ok: true, reply: (row.result as GuidanceResult | null)?.reply };
+}
+
+export async function settleClashAction(id: string, index: number, choice: "new" | "old"): Promise<ActionResult> {
+  const who = await lessonEditor();
+  if ("error" in who) return who.error;
+  if (!isId(id) || !Number.isInteger(index) || index < 0 || (choice !== "new" && choice !== "old")) {
+    return { ok: false, message: "That can't be found any more." };
+  }
+  const result = await settleClash(who.clientId, id, index, choice, who.email);
+  refresh();
+  return result;
+}
+
+/** Reads the change history from Meta now, instead of waiting for the morning brief. Read-only on Meta. */
+export async function readChangesNow(): Promise<ActionResult & { added?: number }> {
+  const who = await lessonEditor();
+  if ("error" in who) return who.error;
+  try {
+    const [sheet, timezone] = await Promise.all([readPeriscope(), accountTimezone(who.clientId)]);
+    const added = await syncMetaChanges(who.clientId, timezone ?? "America/Los_Angeles", sheet);
+    refresh();
+    return { ok: true, added };
+  } catch (error) {
+    return { ok: false, message: `Couldn't read Meta or the sheet: ${error instanceof Error ? error.message : String(error)}` };
+  }
 }

@@ -1,6 +1,7 @@
 import { readMetaAccount, readMetaSnapshot, type MetaAccount, type MetaSnapshot } from "@/lib/meta/snapshot";
 import { readPeriscope } from "@/lib/periscope/client";
 import type { PeriscopeData } from "@/lib/periscope/parse";
+import { syncMetaChanges } from "@/lib/learning/changes";
 import { learningForBrief } from "@/lib/learning/learn";
 import { notifySlack, slackButtonsOn } from "@/lib/slack/notify";
 import { briefWindows, dayIn } from "./dates";
@@ -190,8 +191,6 @@ export async function runBrief(
   const rules = await loadRules(client.id);
   const today = dayIn(account.timezone);
   const windows = briefWindows(today);
-  // Feedback is learned a minute after it comes in. This catches anything left, and gathers what was learned since the last brief.
-  const learning = await learningForBrief(client.id, today, await lastRanAt(client.id), rules);
 
   const metaUp = sourceErrors.length === 0;
   const [sheetResult, metaResult] = await Promise.allSettled([
@@ -213,6 +212,19 @@ export async function runBrief(
   else if (metaUp) {
     sourceErrors.push({ severity: "critical", text: `Meta did not answer: ${errorText(metaResult.reason)}` });
   }
+
+  // Meta's change history: who changed a budget or turned something on or off. Needs the sheet for that day's numbers.
+  if (periscope && meta) {
+    try {
+      await syncMetaChanges(client.id, account.timezone, periscope);
+    } catch (error) {
+      sourceErrors.push({ severity: "info", text: `Maestro could not read the change history in Meta: ${errorText(error)}` });
+    }
+  }
+
+  // Feedback is learned a minute after it comes in. This catches anything left, learns from new Meta changes,
+  // and gathers what was learned since the last brief.
+  const learning = await learningForBrief(client.id, today, await lastRanAt(client.id), rules);
 
   const facts = buildFacts({ windows, account, periscope, meta, previous, sourceErrors, rules });
 
@@ -336,7 +348,7 @@ const criticalLines = (brief: Brief) =>
 
 function learnedText(brief: Brief) {
   const parts: string[] = [];
-  if (brief.learned?.length) parts.push(["*Learned from your feedback*", ...brief.learned.map((l) => `• ${l}`)].join("\n"));
+  if (brief.learned?.length) parts.push(["*Learned since the last brief*", ...brief.learned.map((l) => `• ${l}`)].join("\n"));
   if (brief.ruleIdeas?.length) {
     parts.push(
       ["*Feedback Maestro can't follow under the current rules*", ...brief.ruleIdeas.map((l) => `• ${l}`)].join("\n"),

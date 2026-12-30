@@ -54,7 +54,8 @@ function day(timezone: string, iso: string | null) {
   return Number.isNaN(at.getTime()) ? null : dayIn(timezone, at);
 }
 
-function kpi(rows: PeriscopeRow[], range: Range, revenueRange: Range, funnel: string[] | null): Kpi {
+// Also used by lib/learning/changes for the numbers on the day a person changed a budget.
+export function kpi(rows: PeriscopeRow[], range: Range, revenueRange: Range, funnel: string[] | null): Kpi {
   let spend = 0;
   let leads = 0;
   let revenue = 0;

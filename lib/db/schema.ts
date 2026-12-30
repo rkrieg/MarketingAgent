@@ -38,6 +38,10 @@ export const clients = pgTable("clients", {
   metaAdAccountId: text("meta_ad_account_id").notNull(),
   periscopeSpreadsheetId: text("periscope_spreadsheet_id").notNull(),
   periscopeTabName: text("periscope_tab_name").notNull().default("Periscope Data"),
+  // People whose budget and on/off changes in Meta teach Maestro, by the name Meta shows. Everyone else's changes are ignored.
+  learnFrom: jsonb("learn_from").$type<string[]>().notNull().default([]),
+  // When that list last changed, so the next learning run reads the chosen people's changes again.
+  learnFromChangedAt: timestamp("learn_from_changed_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
@@ -116,12 +120,66 @@ export const lessons = pgTable("lessons", {
   source: text("source").notNull(),
   createdBy: text("created_by").notNull(),
   feedbackIds: jsonb("feedback_ids").$type<string[]>().notNull().default([]),
+  // The Meta changes (meta_changes ids) a lesson was learned from.
+  changeIds: jsonb("change_ids").$type<string[]>().notNull().default([]),
+  // What a person told Maestro (guidance ids) that a lesson came from.
+  guidanceIds: jsonb("guidance_ids").$type<string[]>().notNull().default([]),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   updatedBy: text("updated_by"),
   removedAt: timestamp("removed_at", { withTimezone: true }),
   removedBy: text("removed_by"),
 });
+
+// A budget or on/off change someone made in Meta, read from the ad account's change history. Maestro never makes these.
+// kind is raise, trim, on, or off. numbers is what the sheet showed that morning (data through the day before), worked out in code.
+// Maestro learns only from changes made by the people in clients.learn_from.
+export const metaChanges = pgTable(
+  "meta_changes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => clients.id),
+    eventTime: timestamp("event_time", { withTimezone: true }).notNull(),
+    day: text("day").notNull(),
+    actor: text("actor").notNull(),
+    // The tool the change came through, like "Power Editor" or "ads MCP server".
+    app: text("app"),
+    objectId: text("object_id").notNull(),
+    objectName: text("object_name").notNull(),
+    level: text("level").notNull(),
+    kind: text("kind").notNull(),
+    budgetFrom: numeric("budget_from", { mode: "number" }),
+    budgetTo: numeric("budget_to", { mode: "number" }),
+    numbers: jsonb("numbers"),
+    // When Maestro read it. Changes read after the last learning run are new to it.
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("meta_changes_once").on(table.clientId, table.objectId, table.eventTime, table.kind),
+    index("meta_changes_client_day").on(table.clientId, table.day),
+  ],
+);
+
+// Guidelines a person typed, pasted, or said to Maestro on the Lessons page, kept word for word.
+// Maestro turns them into lessons, and checks new words against these, so it can say "on Dec 3 you said the opposite".
+// result is what Maestro did with them: lessons added or updated, clashes for the person to settle, rule ideas.
+export const guidance = pgTable(
+  "guidance",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => clients.id),
+    words: text("words").notNull(),
+    by: text("by").notNull(),
+    result: jsonb("result"),
+    error: text("error"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("guidance_client_created").on(table.clientId, table.createdAt)],
+);
 
 // A personal key for the Maestro connector in Claude. Only the SHA-256 of the key is stored; the key is shown once.
 export const apiKeys = pgTable("api_keys", {

@@ -1,4 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/server";
+import { changeLine, changesByIds, learnFromList } from "@/lib/learning/changes";
 import { after } from "next/server";
 import { z } from "zod";
 import { addDays, dayIn } from "@/lib/brief/dates";
@@ -36,7 +37,7 @@ const day = z
 const instructions = `Maestro is the daily Meta ads advisor for this account. Every morning (11am Los Angeles time) it writes a brief: account numbers, campaigns, ad sets, and budget calls (raise, trim, turn off), each with why and what should happen. It only recommends. It never changes anything in Meta.
 
 - get_brief reads a brief: the latest, or one day.
-- get_lessons shows what Maestro has learned from feedback, the budget rules it must follow, and recent feedback.
+- get_lessons shows what Maestro has learned from feedback and from the account's best people's budget changes in Meta, the budget rules it must follow, and recent feedback.
 - give_feedback saves the person's feedback, either on one call or as a general note. Maestro learns from it about a minute later and uses it in every brief after that.
 
 When the person agrees or disagrees with a Maestro call, or says how they want budgets handled from now on, save it with give_feedback in their own words, then say it was saved. Save only what the person says or clearly agrees to, never your own opinion. If it's unclear whether they want it saved, ask first.
@@ -189,7 +190,7 @@ export function buildServer(user: ConnectorUser, appUrl: string | null) {
     {
       title: "Get what Maestro learned",
       description:
-        "Shows the lessons Maestro follows (learned from feedback or written by admins) and the feedback each came from, feedback the budget rules stop it from following, the budget rules themselves, and feedback from the last 14 days.",
+        "Shows the lessons Maestro follows (learned from feedback, learned from budget changes in Meta by the people it learns from, or written by admins) and what each came from, who it learns from in Meta, feedback the budget rules stop it from following, the budget rules themselves, and feedback from the last 14 days.",
       inputSchema: z.object({}),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -204,16 +205,23 @@ export function buildServer(user: ConnectorUser, appUrl: string | null) {
         feedbackSince(clientId, addDays(dayIn(timezone), -14), 50),
       ]);
       const sources = new Map((await feedbackByIds([...new Set(lessons.flatMap((l) => l.feedbackIds))])).map((r) => [r.id, r]));
+      const changes = new Map((await changesByIds([...new Set(lessons.flatMap((l) => l.changeIds))])).map((r) => [r.id, r]));
+      const { names: learnsFrom } = await learnFromList(clientId);
       return text({
         lessons: lessons.map((l) => ({
           lesson: l.text,
-          by: l.source === "maestro" ? "Maestro, from feedback" : l.createdBy,
+          by: l.source === "maestro" ? (l.changeIds.length ? "Maestro, from changes in Meta" : "Maestro, from feedback") : l.createdBy,
           since: l.createdAt.toISOString().slice(0, 10),
           cameFrom: l.feedbackIds.flatMap((id) => {
             const row = sources.get(id);
             return row ? [{ day: row.day, call: callLine(row.targetName, row.action, row.budgetFrom, row.budgetTo), rating: rating(row), note: row.note, by: voterLabel(row) }] : [];
           }),
+          changesInMeta: l.changeIds.flatMap((id) => {
+            const row = changes.get(id);
+            return row ? [{ day: row.day, change: changeLine(row), by: row.actor }] : [];
+          }),
         })),
+        learnsFromMetaChangesBy: learnsFrom,
         feedbackTheRulesBlock: ideas,
         budgetRules: ruleKeys.map((key) => ({ rule: ruleInfo[key].label, value: showRule(key, rules[key]) })),
         recentFeedback: recent.map((row) => ({
@@ -224,7 +232,7 @@ export function buildServer(user: ConnectorUser, appUrl: string | null) {
           by: voterLabel(row),
         })),
         howItWorks:
-          "Maestro learns from new feedback about a minute after it comes in, and again before each morning brief. Lessons steer every brief after that. They can't break the budget rules: feedback that would shows up in feedbackTheRulesBlock until an admin changes the rule.",
+          "Maestro learns from new feedback about a minute after it comes in, and again before each morning brief. Each morning it also reads the budget and on/off changes made in Meta, and learns habits from the people in learnsFromMetaChangesBy only. Lessons steer every brief after that. They can't break the budget rules: feedback or habits that would show up in feedbackTheRulesBlock until an admin changes the rule.",
         lessonsPage: appUrl ? `${appUrl}/app/lessons` : null,
         rulesPage: appUrl ? `${appUrl}/app/rules` : null,
       });

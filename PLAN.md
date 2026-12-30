@@ -35,7 +35,21 @@ Read-only. Recommendations stay in the brief. This job does not edit Meta.
 - The brief follows the lessons and sees the last 14 days of ratings. Lessons never get around the budget rules: code still checks every call.
 - Lessons that change a number rule are not written. Those show as "can't follow under the current rules" for an admin to decide on the Rules page.
 - The Lessons page lists lessons and recent ratings. Admins add, edit, and remove lessons; members read. A removed lesson is kept so Maestro does not learn it again.
-- A brief lists what was learned since the last brief, on Today and in Slack.
+- A brief lists what was learned since the last brief, on Today and in Slack: from feedback, from Meta changes, and from what people told it.
+
+## Learning from changes in Meta
+
+- Renny's own budget changes are the best teacher, and his team's are not. Meta's change history (`/activities`, read-only) says who changed what and when.
+- Each morning, after the sheet and Meta are read, the run saves new budget raises and trims, and ad sets or campaigns turned on or off, in `meta_changes`. The first read covers 90 days. Each change carries what the sheet showed that morning, worked out in code: 7 and 14 days for that ad set and the account, cost per lead and ROAS against the account, lifetime leads, days since the last budget change, and step size.
+- Admins tick on the Lessons page whose changes count, by the name Meta shows. Everyone else's changes are read but never learned from. Changes through Power Editor and through the person's own Claude ("ads MCP server") both count.
+- The learning run sends the ticked people's last 90 days of changes, with the advisor's own call that day where it had one. Claude writes a lesson only for a habit seen in at least 3 changes on more than one day, and code drops any lesson without 3 real changes behind it. Up to 8 lessons on the first read or after a new person is ticked, 2 a day after that. Habits the rules block become rule ideas, as with feedback.
+- A call nobody made is not a signal: on accounts the team runs, a skip would teach the team's habits.
+
+## Telling Maestro in your own words
+
+- On the Lessons page, admins type, paste, or say (browser speech-to-text) how they want budgets handled. The words are saved as they are in `guidance`.
+- Claude reads them with the saved lessons, removed lessons, and the last 40 things people told it. It adds lessons, updates a lesson the words clearly change on purpose, and holds back anything that clashes with a saved lesson or earlier words. A clash shows what was said before and when; the person picks the new one or keeps the old one. Anything a budget rule blocks becomes a rule idea.
+- What was learned this way shows in the next brief with everything else learned since the last one.
 
 ## Maestro in Claude
 

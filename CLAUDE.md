@@ -76,7 +76,7 @@ Secrets stay in `.env` locally and in Railway env in production. Do not commit `
 
 ## Database changes
 
-Change `lib/db/schema.ts`, then `npm run db:generate -- --name what_changed` and read the SQL in `drizzle/` before committing it. Never edit a migration that has run; add a new one. Railway runs `npm run db:migrate` before each deploy, so a migration goes out with the code that needs it. Do not run `drizzle-kit push` against production. Seeds live in `scripts/seeds/` and must be safe to run twice.
+Change `lib/db/schema.ts`, then `npm run db:generate -- --name what_changed` and read the SQL in `drizzle/` before committing it. Never edit a migration that has run; add a new one. Railway runs `npm run db:migrate` each time the app starts, so a migration goes out with the code that needs it. Do not run `drizzle-kit push` against production. Seeds live in `scripts/seeds/` and must be safe to run twice.
 
 ## Phases
 

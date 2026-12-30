@@ -6,7 +6,7 @@ import { ruleClientId } from "@/lib/brief/rule-store";
 import { callLine, feedbackByIds, feedbackSince, voterLabel as who, type FeedbackRow } from "@/lib/learning/feedback";
 import { changeActors, changeLine, changesByIds, HISTORY_DAYS, learnFromList } from "@/lib/learning/changes";
 import { listGuidance, type GuidanceResult } from "@/lib/learning/guidance";
-import { recentRuleIdeas } from "@/lib/learning/learn";
+import { learningStatus, recentRuleIdeas } from "@/lib/learning/learn";
 import { activeLessons, removedLessons } from "@/lib/learning/lessons";
 import { canEditRules } from "@/lib/users";
 import { currentUser } from "../current-user";
@@ -14,6 +14,7 @@ import { longDay } from "../format";
 import { Badge, Callout, Card, PageHeader } from "../ui";
 import { Widget } from "../widget";
 import { LearnFrom } from "./learn-from";
+import { LearningStatus } from "./learning-status";
 import { LessonsList, type LessonItem } from "./lessons-list";
 import { GuidanceList, TellMaestro, type GuidanceItem } from "./tell-maestro";
 
@@ -48,7 +49,7 @@ async function LessonsBody() {
   }
 
   const today = dayIn(TIMEZONE);
-  const [active, removed, recent, ideas, people, learnFrom, told] = await Promise.all([
+  const [active, removed, recent, ideas, people, learnFrom, told, status] = await Promise.all([
     activeLessons(clientId),
     removedLessons(clientId),
     feedbackSince(clientId, addDays(today, -30)),
@@ -56,6 +57,7 @@ async function LessonsBody() {
     changeActors(clientId, addDays(today, -HISTORY_DAYS)),
     learnFromList(clientId),
     listGuidance(clientId, 20),
+    learningStatus(clientId),
   ]);
   const toldById = new Map(told.map((row) => [row.id, row]));
   const [sources, changes] = await Promise.all([
@@ -112,6 +114,20 @@ async function LessonsBody() {
     };
   });
 
+  const learningWhat =
+    status.running === null
+      ? null
+      : status.running.trigger === "feedback"
+        ? "from new feedback"
+        : learnFrom.names.length
+          ? `from ${learnFrom.names.join(" and ")}'s changes in Meta`
+          : "from new feedback and changes";
+  const lastLine = status.last?.finishedAt
+    ? status.last.error
+      ? `Last learning run failed (${when(status.last.finishedAt)}): ${status.last.error}`
+      : `Last learned ${when(status.last.finishedAt)}: ${status.last.learned.length ? plural(status.last.learned.length, "new lesson", "new lessons") : "nothing new"}.`
+    : null;
+
   const downs = recent.filter((r) => r.verdict === "down").length;
   const ups = recent.filter((r) => r.verdict === "up").length;
   const notes = recent.length - ups - downs;
@@ -120,117 +136,125 @@ async function LessonsBody() {
     <>
       {canEdit ? null : <Callout tone="info" title="You can read the lessons. Admins can change them." />}
 
-      {canEdit ? (
-        <Card
-          title="Tell Maestro"
-          description="Type, paste, or say how you want budgets handled, in your own words. Maestro turns it into lessons, and tells you if it clashes with something you said before."
-        >
-          <TellMaestro />
-        </Card>
-      ) : null}
+      <LearningStatus running={learningWhat} startedMinutesAgo={status.running?.minutesAgo ?? 0} last={lastLine} />
 
-      <Card
-        title="Lessons in use"
-        description="The daily brief follows these. They never get around the Rules page: limits like the raise cap and the waiting days still apply."
-        flush
-      >
-        <LessonsList lessons={items} canEdit={canEdit} />
-      </Card>
+      <div className="grid items-start gap-6 xl:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-6">
+          {canEdit ? (
+            <Card
+              title="Tell Maestro"
+              description="Type, paste, or say how you want budgets handled, in your own words. Maestro turns it into lessons, and tells you if it clashes with something you said before."
+            >
+              <TellMaestro />
+            </Card>
+          ) : null}
 
-      {ideas.length > 0 ? (
-        <Card
-          title="Feedback Maestro can't follow under the current rules"
-          description="From the last two weeks. The rules win until an admin changes them on the Rules page."
-        >
-          <ul className="flex flex-col gap-2">
-            {ideas.map((idea) => (
-              <li key={idea} className="text-sm text-body [overflow-wrap:anywhere]">
-                {idea}
-              </li>
-            ))}
-          </ul>
-          <Link href="/app/rules" className="mt-3 inline-block text-[13px] font-medium text-fg underline underline-offset-2">
-            Open the Rules page
-          </Link>
-        </Card>
-      ) : null}
+          <Card
+            title="Lessons in use"
+            description="The daily brief follows these. They never get around the Rules page: limits like the raise cap and the waiting days still apply."
+            flush
+          >
+            <LessonsList lessons={items} canEdit={canEdit} />
+          </Card>
 
-      {toldItems.length > 0 ? (
-        <Widget
-          title="What you told Maestro"
-          description="Kept word for word. Maestro checks new guidance against these."
-          facts={toldItems.some((t) => t.clashes.some((c) => !c.resolved)) ? <Badge tone="warning">Needs a pick</Badge> : <Badge>{toldItems.length}</Badge>}
-        >
-          <GuidanceList items={toldItems} canEdit={canEdit} />
-        </Widget>
-      ) : null}
+          {ideas.length > 0 ? (
+            <Card
+              title="Feedback Maestro can't follow under the current rules"
+              description="From the last two weeks. The rules win until an admin changes them on the Rules page."
+            >
+              <ul className="flex flex-col gap-2">
+                {ideas.map((idea) => (
+                  <li key={idea} className="text-sm text-body [overflow-wrap:anywhere]">
+                    {idea}
+                  </li>
+                ))}
+              </ul>
+              <Link href="/app/rules" className="mt-3 inline-block text-[13px] font-medium text-fg underline underline-offset-2">
+                Open the Rules page
+              </Link>
+            </Card>
+          ) : null}
 
-      <Card
-        title="Learn from changes in Meta"
-        description={`Maestro reads who changed budgets or turned ad sets on or off in Meta over the last ${HISTORY_DAYS} days, and every morning after. It learns only from the people ticked here and ignores everyone else's changes.`}
-      >
-        <LearnFrom
-          people={people.map((p) => ({ name: p.actor, changes: p.changes }))}
-          picked={learnFrom.names}
-          canEdit={canEdit}
-        />
-      </Card>
+        </div>
+        <div className="flex min-w-0 flex-col gap-6">
+          <Card
+            title="Learn from changes in Meta"
+            description={`Maestro reads who changed budgets or turned ad sets on or off in Meta over the last ${HISTORY_DAYS} days, and every morning after. It learns only from the people ticked here and ignores everyone else's changes.`}
+          >
+            <LearnFrom
+              people={people.map((p) => ({ name: p.actor, changes: p.changes }))}
+              picked={learnFrom.names}
+              canEdit={canEdit}
+            />
+          </Card>
 
-      <Card
-        title="Feedback, last 30 days"
-        description={
-          recent.length === 0
-            ? "No feedback yet. Tap 👍 or 👎 under any call on the brief or in Slack, or tell Maestro in Claude."
-            : `${ups} 👍, ${downs} 👎${notes ? `, ${notes} 💬 general ${notes === 1 ? "note" : "notes"}` : ""}. Maestro learns from new feedback about a minute after it comes in.`
-        }
-        flush={recent.length > 0}
-      >
-        {recent.length > 0 ? (
-          <ul className="divide-y divide-line">
-            {recent.map((row) => (
-              <li key={row.id} className="flex flex-col gap-1 px-5 py-3">
-                <span className="flex flex-wrap items-center gap-2 text-sm text-fg">
-                  <span aria-hidden>{rating(row)}</span>
-                  <span className="min-w-0 [overflow-wrap:anywhere]">{callLine(row.targetName, row.action, row.budgetFrom, row.budgetTo)}</span>
-                </span>
-                {row.note ? <span className="text-[13px] leading-snug text-body [overflow-wrap:anywhere]">“{row.note}”</span> : null}
-                <span className="text-xs text-subtle">
-                  {who(row)} ·{" "}
-                  {row.targetId ? (
-                    <Link href={`/app?date=${row.day}`} className="underline underline-offset-2 hover:text-fg">
-                      {longDay(row.day)} brief
-                    </Link>
-                  ) : (
-                    longDay(row.day)
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </Card>
+          {toldItems.length > 0 ? (
+            <Widget
+              title="What you told Maestro"
+              description="Kept word for word. Maestro checks new guidance against these."
+              facts={toldItems.some((t) => t.clashes.some((c) => !c.resolved)) ? <Badge tone="warning">Needs a pick</Badge> : <Badge>{toldItems.length}</Badge>}
+            >
+              <GuidanceList items={toldItems} canEdit={canEdit} />
+            </Widget>
+          ) : null}
 
-      {removed.length > 0 ? (
-        <Widget title="Removed lessons" description="Maestro won't learn these again." facts={<Badge>{removed.length}</Badge>}>
-          <ul className="divide-y divide-line">
-            {removed.map((lesson) => (
-              <li key={lesson.id} className="flex flex-col gap-1 px-5 py-3">
-                <span className="text-sm text-muted line-through decoration-faint [overflow-wrap:anywhere]">{lesson.text}</span>
-                <span className="text-xs text-subtle">
-                  Removed by {lesson.removedBy} · {lesson.removedAt ? when(lesson.removedAt) : ""}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Widget>
-      ) : null}
+          <Card
+            title="Feedback, last 30 days"
+            description={
+              recent.length === 0
+                ? "No feedback yet. Tap 👍 or 👎 under any call on the brief or in Slack, or tell Maestro in Claude."
+                : `${ups} 👍, ${downs} 👎${notes ? `, ${notes} 💬 general ${notes === 1 ? "note" : "notes"}` : ""}. Maestro learns from new feedback about a minute after it comes in.`
+            }
+            flush={recent.length > 0}
+          >
+            {recent.length > 0 ? (
+              <ul className="divide-y divide-line">
+                {recent.map((row) => (
+                  <li key={row.id} className="flex flex-col gap-1 px-5 py-3">
+                    <span className="flex flex-wrap items-center gap-2 text-sm text-fg">
+                      <span aria-hidden>{rating(row)}</span>
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{callLine(row.targetName, row.action, row.budgetFrom, row.budgetTo)}</span>
+                    </span>
+                    {row.note ? <span className="text-[13px] leading-snug text-body [overflow-wrap:anywhere]">“{row.note}”</span> : null}
+                    <span className="text-xs text-subtle">
+                      {who(row)} ·{" "}
+                      {row.targetId ? (
+                        <Link href={`/app?date=${row.day}`} className="underline underline-offset-2 hover:text-fg">
+                          {longDay(row.day)} brief
+                        </Link>
+                      ) : (
+                        longDay(row.day)
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </Card>
+
+          {removed.length > 0 ? (
+            <Widget title="Removed lessons" description="Maestro won't learn these again." facts={<Badge>{removed.length}</Badge>}>
+              <ul className="divide-y divide-line">
+                {removed.map((lesson) => (
+                  <li key={lesson.id} className="flex flex-col gap-1 px-5 py-3">
+                    <span className="text-sm text-muted line-through decoration-faint [overflow-wrap:anywhere]">{lesson.text}</span>
+                    <span className="text-xs text-subtle">
+                      Removed by {lesson.removedBy} · {lesson.removedAt ? when(lesson.removedAt) : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Widget>
+          ) : null}
+        </div>
+      </div>
     </>
   );
 }
 
 export default function LessonsPage() {
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
+    <div className="flex max-w-7xl flex-col gap-6">
       <PageHeader
         title="Lessons"
         description="What Maestro learned from what you tell it here, from the budget changes your best people make in Meta, from 👍 and 👎 in the app and Slack, and from what you tell it in Claude. The Rules page sets the numbers. Lessons cover the rest."

@@ -1,4 +1,4 @@
-// Applies new migrations from ./drizzle, oldest first, all in one transaction. Railway runs this before every deploy.
+// Applies new migrations from ./drizzle, oldest first, all in one transaction. Railway runs this each time the app starts (railway.toml).
 // `npm run db:migrate -- --dry-run` runs the pending ones and rolls back, to check them against a real database.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";

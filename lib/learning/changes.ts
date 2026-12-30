@@ -281,8 +281,11 @@ export async function learnFromChanges(input: {
   );
 
   const catchUp = fresh.size >= 20;
+  // Claude quotes short ids (c1, c2, ...) back reliably. Long database ids get mangled, and a lesson with a wrong id is dropped.
+  const shortId = new Map(changes.map((c, i) => [c.id, `c${i + 1}`]));
+  const realId = new Map(changes.map((c, i) => [`c${i + 1}`, c.id]));
   const items = changes.map((c) => ({
-    id: c.id,
+    id: shortId.get(c.id)!,
     day: c.day,
     by: c.actor,
     via: c.app,
@@ -294,7 +297,7 @@ export async function learnFromChanges(input: {
     new: fresh.has(c.id),
   }));
 
-  return askForLessons({
+  const learned = await askForLessons({
     changes: items,
     people: names,
     today: input.today,
@@ -305,6 +308,10 @@ export async function learnFromChanges(input: {
     maxIdeas: catchUp ? 3 : 2,
     effort: catchUp ? "high" : "medium",
   });
+  return {
+    ...learned,
+    picks: learned.picks.map((pick) => ({ ...pick, changeIds: pick.changeIds.map((id) => realId.get(id)!).filter(Boolean) })),
+  };
 }
 
 export type ChangeForClaude = {
@@ -359,9 +366,11 @@ export async function askForLessons(input: {
       .map((l) => ({ text: l.text.trim(), changeIds: [...new Set(l.changeIds.filter((id) => known.has(id)))] }))
       .filter((l) => l.text.length > 0 && l.changeIds.length >= MIN_CHANGES && l.changeIds.some((id) => fresh.has(id)));
 
+  const picks = grounded(message.parsed_output.add).slice(0, input.max);
+  console.info(`Learning from Meta changes: Claude proposed ${message.parsed_output.add.length} lessons, kept ${picks.length}.`);
   return {
     asked: true,
-    picks: grounded(message.parsed_output.add).slice(0, input.max),
+    picks,
     ruleIdeas: grounded(message.parsed_output.needsRuleChange)
       .slice(0, input.maxIdeas)
       .map((idea) => idea.text),

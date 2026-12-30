@@ -293,3 +293,23 @@ export async function learningForBrief(clientId: string, today: string, lastBrie
     return { lessons: [], recent: [], learned: [], ruleIdeas: [], error: errorText(error) };
   }
 }
+
+/** The learning run going on now, if any, and the last one that finished. For the Lessons page. */
+export async function learningStatus(clientId: string) {
+  const db = getDb();
+  const [running] = await db
+    .select({ trigger: learnRuns.trigger, startedAt: learnRuns.startedAt })
+    .from(learnRuns)
+    .where(and(eq(learnRuns.clientId, clientId), isNull(learnRuns.finishedAt), gt(learnRuns.startedAt, new Date(Date.now() - STALE_MS))))
+    .limit(1);
+  const [last] = await db
+    .select({ trigger: learnRuns.trigger, finishedAt: learnRuns.finishedAt, learned: learnRuns.learned, error: learnRuns.error })
+    .from(learnRuns)
+    .where(and(eq(learnRuns.clientId, clientId), isNotNull(learnRuns.finishedAt), eq(learnRuns.asked, true)))
+    .orderBy(desc(learnRuns.finishedAt))
+    .limit(1);
+  return {
+    running: running ? { ...running, minutesAgo: Math.floor((Date.now() - running.startedAt.getTime()) / 60_000) } : null,
+    last: last ?? null,
+  };
+}

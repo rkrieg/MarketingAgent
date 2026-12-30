@@ -12,4 +12,4 @@ The brain that runs the work. `PLAN.md` says what it does. `CLAUDE.md` is for th
 
 After `DATABASE_URL` is set, create the tables with `npm run db:migrate`, then `npm run db:seed` for the first super admin (`ADMIN_EMAIL`, `ADMIN_PASSWORD`).
 
-To change the database: edit `lib/db/schema.ts`, run `npm run db:generate -- --name what_changed`, read the SQL it writes in `drizzle/`, and commit it. Railway runs `npm run db:migrate` before every deploy. `npm run db:migrate -- --dry-run` tries pending migrations and rolls back. Do not use `drizzle-kit push`: it can ask to empty tables.
+To change the database: edit `lib/db/schema.ts`, run `npm run db:generate -- --name what_changed`, read the SQL it writes in `drizzle/`, and commit it. Railway runs `npm run db:migrate` each time the app starts, before it serves anything. `npm run db:migrate -- --dry-run` tries pending migrations and rolls back. Do not use `drizzle-kit push`: it can ask to empty tables.

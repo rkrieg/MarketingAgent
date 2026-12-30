@@ -11,7 +11,7 @@ import { activeLessons, removedLessons } from "@/lib/learning/lessons";
 import { canEditRules } from "@/lib/users";
 import { currentUser } from "../current-user";
 import { longDay } from "../format";
-import { Badge, Callout, Card, PageHeader } from "../ui";
+import { Badge, Callout, Card, PageHeader, primaryButton, StatusIcon } from "../ui";
 import { Widget } from "../widget";
 import { LearnFrom } from "./learn-from";
 import { LearningStatus } from "./learning-status";
@@ -70,11 +70,18 @@ async function LessonsBody() {
 
   const items: LessonItem[] = active.map((lesson) => {
     const byMaestro = lesson.source === "maestro";
+    const kind: LessonItem["kind"] = lesson.changeIds.length
+      ? "meta"
+      : lesson.guidanceIds.length
+        ? "you"
+        : byMaestro
+          ? "feedback"
+          : "admin";
     const edited = lesson.updatedBy ? ` · Edited by ${lesson.updatedBy}, ${when(lesson.updatedAt)}` : "";
     return {
       id: lesson.id,
       text: lesson.text,
-      byMaestro,
+      kind,
       meta: `${byMaestro ? "" : `${lesson.createdBy} · `}${when(lesson.createdAt)}${edited}`,
       from: [
         ...lesson.feedbackIds.flatMap((id) => {
@@ -138,7 +145,47 @@ async function LessonsBody() {
 
       <LearningStatus running={learningWhat} startedMinutesAgo={status.running?.minutesAgo ?? 0} last={lastLine} />
 
+      {ideas.length > 0 ? (
+        <section className="flex flex-col gap-3 rounded-xl border border-warning-line bg-warning-bg px-5 py-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex min-w-0 gap-3">
+              <StatusIcon kind="alert" className="mt-0.5 text-warning" />
+              <div className="flex min-w-0 flex-col gap-1">
+                <h2 className="text-sm font-semibold text-warning">
+                  {ideas.length === 1 ? "1 thing" : `${ideas.length} things`} Maestro can&apos;t copy until a rule changes
+                </h2>
+                <p className="text-[13px] leading-snug text-body">
+                  Seen in the changes and feedback of the last two weeks. The rules win until an admin changes them.
+                </p>
+              </div>
+            </div>
+            {canEdit ? (
+              <Link href="/app/rules" className={`${primaryButton} h-8 shrink-0 px-3 text-[13px]`}>
+                Open Rules
+              </Link>
+            ) : null}
+          </div>
+          <ul className="flex flex-col gap-1.5 pl-7">
+            {ideas.map((idea) => (
+              <li key={idea} className="list-disc text-sm leading-relaxed text-fg marker:text-warning [overflow-wrap:anywhere]">
+                {idea}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       <div className="grid items-start gap-6 xl:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-6">
+          <Card
+            title={`Lessons in use (${items.length})`}
+            description="The daily brief follows these. The Rules page still wins: limits like the raise cap and the waiting days always apply."
+            flush
+          >
+            <LessonsList lessons={items} canEdit={canEdit} />
+          </Card>
+
+        </div>
         <div className="flex min-w-0 flex-col gap-6">
           {canEdit ? (
             <Card
@@ -149,34 +196,6 @@ async function LessonsBody() {
             </Card>
           ) : null}
 
-          <Card
-            title="Lessons in use"
-            description="The daily brief follows these. They never get around the Rules page: limits like the raise cap and the waiting days still apply."
-            flush
-          >
-            <LessonsList lessons={items} canEdit={canEdit} />
-          </Card>
-
-          {ideas.length > 0 ? (
-            <Card
-              title="Feedback Maestro can't follow under the current rules"
-              description="From the last two weeks. The rules win until an admin changes them on the Rules page."
-            >
-              <ul className="flex flex-col gap-2">
-                {ideas.map((idea) => (
-                  <li key={idea} className="text-sm text-body [overflow-wrap:anywhere]">
-                    {idea}
-                  </li>
-                ))}
-              </ul>
-              <Link href="/app/rules" className="mt-3 inline-block text-[13px] font-medium text-fg underline underline-offset-2">
-                Open the Rules page
-              </Link>
-            </Card>
-          ) : null}
-
-        </div>
-        <div className="flex min-w-0 flex-col gap-6">
           <Card
             title="Learn from changes in Meta"
             description={`Maestro reads who changed budgets or turned ad sets on or off in Meta over the last ${HISTORY_DAYS} days, and every morning after. It learns only from the people ticked here and ignores everyone else's changes.`}

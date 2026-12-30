@@ -219,6 +219,10 @@ You get CHANGES: budget raises and trims, and ad sets or campaigns turned on or 
 - advisorSaid: the advisor's own call on it that day. Null when the advisor was not running yet, "no call" when it made none.
 - new: changes you have not seen before.
 
+Their changes are the standard. The advisor should decide the way they do. Never write a lesson that corrects them or does it "better" than they did (smaller steps than theirs, fewer reversals, a different launch budget). When they raise and then trim the same budget back, that is how they test, not a mistake.
+
+Only write lessons about calls the advisor makes: raise, trim, or turn off. Launching ad sets, turning things on, and building campaigns are not the advisor's job, so they are context, not lessons.
+
 Find habits that repeat, and write lessons that bring the advisor's calls closer to theirs. Look at:
 - when they trim, and by how much (cost per lead against the account over 7 and 14 days, spend, leads),
 - when they raise, and by how much (ROAS against the account, leads, days since the last change),

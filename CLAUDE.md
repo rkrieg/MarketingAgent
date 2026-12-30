@@ -65,12 +65,18 @@ lib/learning/guidance.ts     guidelines told in a person's own words: saved word
 app/api/mcp                  Maestro connector for Claude (key checked here)
 lib/connector                connector tools (get_brief, get_lessons, give_feedback) and personal keys
 app/app/claude               setup steps and personal keys for the connector
+drizzle/                     migrations, applied in order by scripts/migrate.mjs
+scripts/seeds/               setup data, run by scripts/seed.mjs
 lib/db                       clients, briefs, brief_state, rule_changes, feedback, lessons, api_keys, learn_runs, meta_changes, guidance
 ```
 
 `/` and `/login` are public. `/app` requires a user in the database. `/app/setup` is for super admins only. Super admins invite any role (including super admin). Admins invite members. Admins and super admins change the budget rules; members only read them. You can only remove people below your role; same or higher stays. An invite link is `/invite/[token]`. Cron stays behind `CRON_SECRET`. People are not stored in env vars.
 
 Secrets stay in `.env` locally and in Railway env in production. Do not commit `.env`.
+
+## Database changes
+
+Change `lib/db/schema.ts`, then `npm run db:generate -- --name what_changed` and read the SQL in `drizzle/` before committing it. Never edit a migration that has run; add a new one. Railway runs `npm run db:migrate` before each deploy, so a migration goes out with the code that needs it. Do not run `drizzle-kit push` against production. Seeds live in `scripts/seeds/` and must be safe to run twice.
 
 ## Phases
 

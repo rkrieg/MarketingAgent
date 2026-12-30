@@ -149,3 +149,31 @@ export async function readChangesNow(): Promise<ActionResult & { added?: number 
     return { ok: false, message: `Couldn't read Meta or the sheet: ${error instanceof Error ? error.message : String(error)}` };
   }
 }
+
+/**
+ * What someone says about a brief, in their own words. Reactions to its calls are saved as 👍 / 👎 with a note.
+ * Admins' general guidance becomes lessons; anyone else's is saved as a note for the learning step.
+ */
+export async function tellMaestroAboutBrief(briefId: string, words: string): Promise<TellResult> {
+  const user = await currentUser();
+  if (!user) return signedOut;
+  if (!isId(briefId)) return { ok: false, message: "That brief can't be found any more." };
+  const text = typeof words === "string" ? words.trim() : "";
+  if (!text) return { ok: false, message: "Write or say something first." };
+  if (text.length > WORDS_MAX) return { ok: false, message: `Keep it under ${WORDS_MAX.toLocaleString("en-US")} characters, or send it in parts.` };
+  const clientId = await ruleClientId();
+  if (!clientId) return { ok: false, message: "That brief can't be found any more." };
+
+  const voter: Voter = { id: user.email, name: user.email, source: "app" };
+  const row = await tellMaestro(clientId, user.email, text, await loadRules(clientId), {
+    briefId,
+    voter,
+    canWriteLessons: canEditRules(user.role),
+  });
+  const result = row.result as GuidanceResult | null;
+  // Ratings and notes feed the usual learning step, a minute later.
+  if (result && (result.calls?.length || !canEditRules(user.role))) after(() => learnSoon(clientId));
+  refresh();
+  if (row.error) return { ok: false, message: "Your words are saved, but Maestro couldn't read them just now. Try again in a minute." };
+  return { ok: true, reply: result?.reply };
+}

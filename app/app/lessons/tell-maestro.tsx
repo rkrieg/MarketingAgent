@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
-import { settleClashAction, tellMaestroAction } from "@/app/actions/feedback";
+import { settleClashAction, tellMaestroAboutBrief, tellMaestroAction } from "@/app/actions/feedback";
 import { Badge, Callout, ghostButton, inputClass, primaryButton } from "../ui";
 
 const MAX = 20_000;
@@ -27,7 +27,11 @@ function speechClass(): RecognitionClass | null {
 
 const noSubscribe = () => () => {};
 
-export function TellMaestro() {
+const DEFAULT_PLACEHOLDER =
+  "e.g. Never trim more than 15% at once. Give new video ad sets 5 days before turning them off. Don't touch BBYS budgets on 7-day numbers, it lags about a week.";
+
+// With a briefId, the words are read against that brief's calls: a reaction to a call is saved as 👍 / 👎 with a note.
+export function TellMaestro({ briefId, placeholder = DEFAULT_PLACEHOLDER, rows = 5 }: { briefId?: string; placeholder?: string; rows?: number }) {
   const [words, setWords] = useState("");
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<{ tone: "critical" | "good"; text: string } | null>(null);
@@ -68,7 +72,7 @@ export function TellMaestro() {
     startTransition(async () => {
       setMessage(null);
       try {
-        const result = await tellMaestroAction(words);
+        const result = briefId ? await tellMaestroAboutBrief(briefId, words) : await tellMaestroAction(words);
         if (result.ok) {
           setWords("");
           setMessage({ tone: "good", text: result.reply || "Got it. Saved." });
@@ -91,10 +95,10 @@ export function TellMaestro() {
         aria-label="Your guidelines"
         value={words}
         maxLength={MAX}
-        rows={5}
+        rows={rows}
         disabled={pending}
         onChange={(event) => setWords(event.target.value)}
-        placeholder={"e.g. Never trim more than 15% at once. Give new video ad sets 5 days before turning them off. Don't touch BBYS budgets on 7-day numbers, it lags about a week."}
+        placeholder={placeholder}
         className={`${inputClass} h-auto min-h-28 py-2 leading-snug`}
       />
       <span className="flex flex-wrap items-center gap-2">
@@ -121,6 +125,7 @@ export type GuidanceItem = {
   meta: string;
   reply: string | null;
   added: number;
+  rated: number;
   updated: number;
   clashes: ClashItem[];
   failed: boolean;
@@ -156,6 +161,7 @@ export function GuidanceList({ items, canEdit }: { items: GuidanceItem[]; canEdi
             </details>
             <span className="flex flex-wrap items-center gap-2 text-xs text-subtle">
               {item.failed ? <Badge tone="critical">Not read yet</Badge> : null}
+              {item.rated ? <Badge tone="accent">{item.rated} {item.rated === 1 ? "call" : "calls"} rated</Badge> : null}
               {item.added ? <Badge tone="accent">{item.added} new {item.added === 1 ? "lesson" : "lessons"}</Badge> : null}
               {item.updated ? <Badge tone="accent">{item.updated} updated</Badge> : null}
               <span>{item.meta}</span>

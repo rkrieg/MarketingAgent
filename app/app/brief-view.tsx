@@ -3,12 +3,14 @@ import type { ReactNode } from "react";
 import { dayIn, daysBetween } from "@/lib/brief/dates";
 import { listBriefDays, loadDayCalls, type HistoryCall, type HistoryDay } from "@/lib/brief/history";
 import { defaultRules, type Rules } from "@/lib/brief/rules";
+import { readableName } from "@/lib/brief/names";
 import { briefById } from "@/lib/brief/store";
 import { feedbackForDay, type FeedbackRow } from "@/lib/learning/feedback";
 import type { AdSetRow, Blocker, Brief, CampaignRow, CreativeRow, Kpi, Recommendation } from "@/lib/brief/schema";
 import { currentUser } from "./current-user";
 import { actionMeta, CallChip, OutcomeBadge, RepeatBadge } from "./call";
 import { CallFeedback } from "./call-feedback";
+import { TellMaestro } from "./lessons/tell-maestro";
 import { DayNav } from "./day-nav";
 import { dash, isDay, longDay, money, plural, shortDay, splitName } from "./format";
 import { Badge, Callout, Card, PageHeader, StatusIcon } from "./ui";
@@ -785,8 +787,23 @@ export async function BriefPageBody({ searchParams }: { searchParams: Promise<Re
           <span className="mt-1 block">The rules win until someone changes them.</span>
         </Callout>
       ) : null}
-      <Card title="Budget changes" description={calls.length > 0 ? "Tap 👍 or 👎 under a call. Maestro learns from it." : undefined} flush>
+      <Card title="Budget changes" description={calls.length > 0 ? "Tap 👍 or 👎 under a call, or say what you think below. Maestro learns from both." : undefined} flush>
         <Calls calls={calls} briefId={chosen.id} votes={votes} me={user.email} />
+        <div className="flex flex-col gap-2 border-t border-line px-5 py-4">
+          <p className="text-sm font-medium text-fg">Anything off today? Tell Maestro</p>
+          <p className="-mt-1 text-[13px] text-muted">
+            Talk about any call above, or how you want things done from now on. Maestro keeps your words, rates the calls you mention, and turns the rest into lessons.
+          </p>
+          <TellMaestro
+            briefId={chosen.id}
+            rows={3}
+            placeholder={
+              calls.length > 0
+                ? `e.g. Don't ${calls[0].rec.action === "kill" ? "turn off" : calls[0].rec.action} ${readableName(calls[0].name)} yet, give it till Friday. And never trim on weekends.`
+                : "e.g. Never trim on weekends. Give new video ad sets 5 days before turning them off."
+            }
+          />
+        </div>
       </Card>
       <div className={`grid items-start gap-4 ${previous ? "lg:grid-cols-[1.25fr_1fr]" : ""}`}>
         <Card title="Key points">

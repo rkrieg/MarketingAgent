@@ -115,6 +115,7 @@ async function LessonsBody() {
       meta: `${row.by} · ${when(row.createdAt)}`,
       reply: result?.reply ?? null,
       added: result?.added.length ?? 0,
+      rated: result?.calls?.length ?? 0,
       updated: result?.updated.length ?? 0,
       clashes: (result?.clashes ?? []).map((c) => ({ text: c.text, proposed: c.proposed, resolved: c.resolved })),
       failed: !result,

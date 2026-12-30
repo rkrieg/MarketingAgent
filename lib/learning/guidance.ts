@@ -3,8 +3,10 @@ import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { claudeModel, getClaude } from "@/lib/claude";
 import { getDb } from "@/lib/db";
-import { guidance, learnRuns } from "@/lib/db/schema";
+import { briefs, guidance, learnRuns } from "@/lib/db/schema";
 import type { Rules } from "@/lib/brief/rules";
+import { briefSchema } from "@/lib/brief/schema";
+import { callLine, findCall, saveNote, saveVote, type Voter } from "./feedback";
 import { activeLessons, addLesson, editLesson, removedLessons } from "./lessons";
 import { fixedRules } from "./rule-text";
 
@@ -31,6 +33,8 @@ export type Clash = {
 
 export type GuidanceResult = {
   reply: string;
+  // Reactions to calls in that day's brief, saved as 👍 / 👎 with the person's note.
+  calls?: { call: string; rating: "up" | "down"; note: string }[];
   added: string[];
   updated: { from: string; to: string }[];
   clashes: Clash[];
@@ -39,6 +43,7 @@ export type GuidanceResult = {
 
 const outputSchema = z.object({
   reply: z.string(),
+  callFeedback: z.array(z.object({ callId: z.string(), rating: z.enum(["up", "down"]), note: z.string() })),
   add: z.array(z.string()),
   replace: z.array(z.object({ lessonId: z.string(), text: z.string() })),
   clashes: z.array(z.object({ text: z.string(), proposed: z.string(), lessonId: z.string().nullable() })),
@@ -56,17 +61,29 @@ Turn NEW_WORDS into lessons the advisor can follow every morning:
 - ruleIdeas: anything that needs a budget rule changed, since lessons can't break the rules below. One plain sentence each: what they asked for and which rule is in the way.
 - reply: two or three short sentences back to the person: what you took from it, and what needs them, if anything. Plain words, no jargon.
 
+TODAYS_CALLS, when given, are the budget calls in the brief the person is looking at, each with a callId. When NEW_WORDS react to one of them, put it in callFeedback: the callId, rating "up" if they agree and "down" if they don't, and note: what they said about it, short and in their words. A reaction to one call goes in callFeedback only. Make it a lesson as well only when they say it should hold from now on or for other ad sets. With no TODAYS_CALLS, callFeedback is empty.
+
+When NOTES_ONLY is true, this person can't change lessons themselves: what you put in add is saved as their feedback, and Maestro weighs it with other feedback before it becomes a lesson. Leave replace and clashes empty, and in reply say it was saved as feedback, not that a lesson was added. Call lessons lessons, never rules: the budget rules are separate.
+
 Never write a lesson that asks the advisor to write to Meta or make changes itself. It only recommends. Do not bring back a removed lesson unless NEW_WORDS ask for it in so many words.
 
 ${fixedRules(rules)}`;
 
 /** Saves the words first, then has Claude read them. The words stay saved even if that step fails. */
-export async function tellMaestro(clientId: string, by: string, words: string, rules: Rules): Promise<GuidanceRow> {
+export type TellOptions = {
+  // The brief the person is looking at. Their words are read against its calls.
+  briefId?: string;
+  voter?: Voter;
+  // Admins write lessons straight away. Others' general guidance is saved as a note, and the learning step decides.
+  canWriteLessons?: boolean;
+};
+
+export async function tellMaestro(clientId: string, by: string, words: string, rules: Rules, options: TellOptions = {}): Promise<GuidanceRow> {
   const db = getDb();
   const [row] = await db.insert(guidance).values({ clientId, by, words }).returning();
 
   try {
-    const result = await readWords(clientId, row, rules);
+    const result = await readWords(clientId, row, rules, options);
     const [done] = await db.update(guidance).set({ result }).where(eq(guidance.id, row.id)).returning();
     return done;
   } catch (error) {
@@ -76,14 +93,34 @@ export async function tellMaestro(clientId: string, by: string, words: string, r
   }
 }
 
-async function readWords(clientId: string, row: GuidanceRow, rules: Rules): Promise<GuidanceResult> {
-  const [saved, removed, earlier] = await Promise.all([
+/** The budget calls in one brief, with short ids Claude can quote back. */
+async function briefCalls(briefId: string) {
+  const [row] = await getDb().select({ payload: briefs.payload }).from(briefs).where(eq(briefs.id, briefId)).limit(1);
+  const parsed = row ? briefSchema.safeParse(row.payload) : null;
+  if (!parsed?.success) return [];
+  const units = [...parsed.data.campaigns, ...parsed.data.adSetsAndCreatives.groups.flatMap((g) => g.adSets)];
+  return units
+    .filter((u) => u.recommendation)
+    .map((u, i) => ({
+      callId: `k${i + 1}`,
+      targetId: u.id,
+      call: callLine(u.name, u.recommendation!.action, u.recommendation!.budgetFrom, u.recommendation!.budgetTo),
+      why: u.recommendation!.reason,
+    }));
+}
+
+async function readWords(clientId: string, row: GuidanceRow, rules: Rules, options: TellOptions): Promise<GuidanceResult> {
+  const canWriteLessons = options.canWriteLessons ?? true;
+  const [saved, removed, earlier, calls] = await Promise.all([
     activeLessons(clientId),
     removedLessons(clientId),
     listGuidance(clientId, EARLIER_LIMIT + 1),
+    options.briefId ? briefCalls(options.briefId) : Promise.resolve([]),
   ]);
   const input = {
     NEW_WORDS: row.words,
+    ...(canWriteLessons ? {} : { NOTES_ONLY: true }),
+    ...(calls.length ? { TODAYS_CALLS: calls.map(({ callId, call, why }) => ({ callId, call, why })) } : {}),
     SAVED_LESSONS: saved.map((l) => ({ id: l.id, text: l.text })),
     REMOVED_LESSONS: removed.map((l) => l.text),
     EARLIER_WORDS: earlier
@@ -106,19 +143,33 @@ async function readWords(clientId: string, row: GuidanceRow, rules: Rules): Prom
   const out = message.parsed_output;
   if (!out) throw new Error(`Claude's answer did not match the shape (stopped: ${message.stop_reason})`);
 
+  // Reactions to the brief's calls become 👍 / 👎 with a note, like tapping the buttons.
+  const rated: NonNullable<GuidanceResult["calls"]> = [];
+  if (options.briefId && options.voter) {
+    const byCallId = new Map(calls.map((c) => [c.callId, c]));
+    for (const reaction of out.callFeedback) {
+      const target = byCallId.get(reaction.callId);
+      const call = target ? await findCall(options.briefId, target.targetId) : null;
+      if (!target || !call) continue;
+      await saveVote(call, options.voter, reaction.rating, reaction.note.trim() || null);
+      rated.push({ call: target.call, rating: reaction.rating, note: reaction.note.trim() });
+    }
+  }
+
   const byId = new Map(saved.map((l) => [l.id, l]));
   const added: string[] = [];
   for (const text of out.add.map((t) => t.trim()).filter(Boolean).slice(0, 15)) {
-    added.push((await addLesson(clientId, { text, source: "person", createdBy: row.by, guidanceIds: [row.id] })).text);
+    if (canWriteLessons) added.push((await addLesson(clientId, { text, source: "person", createdBy: row.by, guidanceIds: [row.id] })).text);
+    else if (options.voter) await saveNote(clientId, row.createdAt.toISOString().slice(0, 10), options.voter, text);
   }
   const updated: GuidanceResult["updated"] = [];
-  for (const change of out.replace) {
+  for (const change of canWriteLessons ? out.replace : []) {
     const lesson = byId.get(change.lessonId);
     const text = change.text.trim();
     if (!lesson || !text || text === lesson.text) continue;
     if (await editLesson(clientId, lesson.id, text, row.by)) updated.push({ from: lesson.text, to: text });
   }
-  const clashes: Clash[] = out.clashes
+  const clashes: Clash[] = (canWriteLessons ? out.clashes : [])
     .filter((c) => c.text.trim() && c.proposed.trim())
     .map((c) => ({ text: c.text.trim(), proposed: c.proposed.trim(), lessonId: c.lessonId && byId.has(c.lessonId) ? c.lessonId : null, resolved: null }));
   const ruleIdeas = out.ruleIdeas.map((t) => t.trim()).filter(Boolean).slice(0, 5);
@@ -137,7 +188,7 @@ async function readWords(clientId: string, row: GuidanceRow, rules: Rules): Prom
       });
   }
 
-  return { reply: out.reply.trim(), added, updated, clashes, ruleIdeas };
+  return { reply: out.reply.trim(), calls: rated, added, updated, clashes, ruleIdeas };
 }
 
 /** The person settles one clash. "new" writes the proposed lesson (replacing the one it clashed with); "old" keeps things as they are. */

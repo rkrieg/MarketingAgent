@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import Link from "next/link";
 import { Suspense } from "react";
 import { listKeys } from "@/lib/connector/keys";
 import { CopyButton } from "../copy-button";
@@ -79,14 +80,44 @@ async function ClaudeBody() {
           <li className={step}>
             <span className={num}>5</span>
             <span>
-              In a chat, click <b className="font-medium text-fg">+</b>, then <b className="font-medium text-fg">Plugins</b>, then <b className="font-medium text-fg">Connectors</b>, and turn Maestro on. Claude asks before saving feedback the first time; pick{" "}
+              In a chat, click <b className="font-medium text-fg">+</b>, then <b className="font-medium text-fg">Plugins</b>, then <b className="font-medium text-fg">Connectors</b>, and turn Maestro on. Claude asks before saving feedback or lessons the first time; pick{" "}
               <b className="font-medium text-fg">Allow always</b> to skip that.
             </span>
           </li>
         </ol>
       </Card>
 
-      <Card title="Things to say" description="Talk normally. Agree or disagree with a call, or say how you want things done from now on, and Claude passes your words to Maestro. It saves them word for word, turns them into lessons, and asks you when something clashes with what it already learned.">
+      <Card title="Teach Maestro from Claude" description="Tell Claude how you run budgets, and Maestro learns it. No forms.">
+        <ol className="flex flex-col gap-4">
+          <li className={step}>
+            <span className={num}>1</span>
+            <span>
+              Start with <b className="font-medium text-fg">“Teach Maestro:”</b> and say how you want things done, or paste your notes. Claude passes your exact words.
+            </span>
+          </li>
+          <li className={step}>
+            <span className={num}>2</span>
+            <span>Maestro turns them into lessons and follows them in every brief after that.</span>
+          </li>
+          <li className={step}>
+            <span className={num}>3</span>
+            <span>If something clashes with a lesson it already has, Claude asks you which one to keep.</span>
+          </li>
+          <li className={step}>
+            <span className={num}>4</span>
+            <span>Something just for today or this week? It goes on today&apos;s calls as 👍 or 👎, not a lesson for good.</span>
+          </li>
+        </ol>
+        <p className="mt-4 text-sm text-muted">
+          Your words are saved word for word. See what Maestro learned on the{" "}
+          <Link href="/app/lessons" className="font-medium text-fg underline underline-offset-2">
+            Lessons page
+          </Link>
+          .
+        </p>
+      </Card>
+
+      <Card title="Things to say" description="Talk normally. Claude knows when to save a reaction to a call and when to teach Maestro a lesson.">
         <ul className="flex flex-col gap-2">
           {examples.map((example) => (
             <li key={example} className="rounded-lg bg-raised px-4 py-2 text-sm text-body">
@@ -96,7 +127,7 @@ async function ClaudeBody() {
         </ul>
       </Card>
 
-      <Card title="Your keys" description="Each key works only for you. Feedback you give in Claude is saved under your name. Remove a key to stop it working." flush>
+      <Card title="Your keys" description="Each key works only for you. Feedback and lessons you give in Claude are saved under your name. Remove a key to stop it working." flush>
         <Keys keys={keys} />
       </Card>
     </>
@@ -106,7 +137,7 @@ async function ClaudeBody() {
 export default function ClaudePage() {
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <PageHeader title="Claude" description="Use Maestro inside your own Claude chat: read the brief, compare, and give feedback by talking." />
+      <PageHeader title="Claude" description="Use Maestro inside your own Claude chat: read the brief, react to its calls, and teach it how you run budgets." />
       <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-raised" />}>
         <ClaudeBody />
       </Suspense>

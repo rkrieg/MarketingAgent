@@ -3,17 +3,31 @@
 import { headers, cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createSession, sessionCookie } from "@/lib/auth";
-import { sendInviteEmail } from "@/lib/mail";
+import { sendInviteEmail, sendPasswordResetEmail } from "@/lib/mail";
 import {
   acceptInvite,
   cancelInvite,
   checkLogin,
   createInvite,
+  createPasswordReset,
   findUser,
   removeUser,
+  resetPassword,
   rolesYouCanInvite,
   type Role,
 } from "@/lib/users";
+
+// Links in emails. A reset link must not follow a Host header someone sent, so the app's own address comes first.
+async function appOrigin() {
+  const configured = process.env.APP_URL?.trim().replace(/\/+$/, "");
+  if (configured) return configured;
+  const railway = process.env.RAILWAY_PUBLIC_DOMAIN?.trim();
+  if (railway) return `https://${railway}`;
+  const headerStore = await headers();
+  const host = headerStore.get("x-forwarded-host") ?? headerStore.get("host");
+  const proto = headerStore.get("x-forwarded-proto") ?? "http";
+  return `${proto}://${host}`;
+}
 
 async function setSession(email: string) {
   const jar = await cookies();
@@ -55,10 +69,7 @@ export async function invite(formData: FormData) {
   });
   if ("error" in result) redirect("/app/team?error=exists");
 
-  const headerStore = await headers();
-  const host = headerStore.get("x-forwarded-host") ?? headerStore.get("host");
-  const proto = headerStore.get("x-forwarded-proto") ?? "http";
-  const link = `${proto}://${host}/invite/${result.token}`;
+  const link = `${await appOrigin()}/invite/${result.token}`;
   await sendInviteEmail(inviteEmail, link);
   redirect(`/app/team?invited=${result.token}`);
 }
@@ -96,6 +107,31 @@ export async function join(formData: FormData) {
 
   const user = await acceptInvite(token, password);
   if (!user) redirect(`/invite/${token}?error=used`);
+
+  await setSession(user.email);
+  redirect("/app");
+}
+
+// Always says the same thing, so the page never tells anyone whether an email has an account.
+export async function requestPasswordReset(formData: FormData) {
+  const email = String(formData.get("email") ?? "").trim();
+  if (email) {
+    const reset = await createPasswordReset(email);
+    if (reset) {
+      const sent = await sendPasswordResetEmail(reset.email, `${await appOrigin()}/reset/${reset.token}`);
+      if (!sent) console.error("Password reset email was not sent. Check RESEND_API_KEY and EMAIL_FROM.");
+    }
+  }
+  redirect("/forgot?sent=1");
+}
+
+export async function setNewPassword(formData: FormData) {
+  const token = String(formData.get("token") ?? "");
+  const password = String(formData.get("password") ?? "");
+  if (password.length < 8) redirect(`/reset/${token}?error=short`);
+
+  const user = await resetPassword(token, password);
+  if (!user) redirect(`/reset/${token}?error=used`);
 
   await setSession(user.email);
   redirect("/app");

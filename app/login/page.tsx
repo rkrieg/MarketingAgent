@@ -23,7 +23,12 @@ async function LoginForm({
         />
       </label>
       <label className="flex flex-col gap-2 text-sm">
-        Password
+        <span className="flex items-center justify-between">
+          Password
+          <Link href="/forgot" className="text-[13px] text-muted underline underline-offset-2 hover:text-fg">
+            Forgot password?
+          </Link>
+        </span>
         <input
           name="password"
           type="password"

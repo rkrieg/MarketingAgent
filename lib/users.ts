@@ -1,6 +1,7 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { createHash, randomBytes } from "node:crypto";
+import { and, eq, gt, isNull } from "drizzle-orm";
 import { getDb } from "@/lib/db";
-import { invites, users } from "@/lib/db/schema";
+import { invites, passwordResets, users } from "@/lib/db/schema";
 import { hashPassword, verifyPassword } from "@/lib/passwords";
 
 export type Role = "super_admin" | "admin" | "member";
@@ -128,4 +129,64 @@ export async function cancelInvite(actor: { role: Role }, inviteId: string) {
   }
   await getDb().delete(invites).where(eq(invites.id, invite.id));
   return { ok: true as const };
+}
+
+// "Forgot password" links. The link itself is only ever in the email; the database keeps its hash.
+const RESET_MINUTES = 60;
+const RESETS_PER_HOUR = 3;
+const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+export const isResetToken = (token: string) => /^[A-Za-z0-9_-]{43}$/.test(token);
+
+/** A new reset link for this email, or null when there is no such person or they asked too often. */
+export async function createPasswordReset(email: string) {
+  const user = await findUser(email);
+  if (!user) return null;
+
+  const db = getDb();
+  const hourAgo = new Date(Date.now() - 60 * 60 * 1000);
+  const recent = await db
+    .select({ id: passwordResets.id })
+    .from(passwordResets)
+    .where(and(eq(passwordResets.userId, user.id), gt(passwordResets.createdAt, hourAgo)));
+  if (recent.length >= RESETS_PER_HOUR) return null;
+
+  const token = randomBytes(32).toString("base64url");
+  await db.insert(passwordResets).values({
+    userId: user.id,
+    tokenHash: hashToken(token),
+    expiresAt: new Date(Date.now() + RESET_MINUTES * 60 * 1000),
+  });
+  return { email: user.email, token };
+}
+
+/** The email a reset link is for, while it is unused and in time. */
+export async function findPasswordReset(token: string) {
+  if (!isResetToken(token)) return null;
+  const [row] = await getDb()
+    .select({ email: users.email })
+    .from(passwordResets)
+    .innerJoin(users, eq(users.id, passwordResets.userId))
+    .where(and(eq(passwordResets.tokenHash, hashToken(token)), isNull(passwordResets.usedAt), gt(passwordResets.expiresAt, new Date())))
+    .limit(1);
+  return row ?? null;
+}
+
+/** Uses the link once and sets the new password. Every other open link for that person stops working. */
+export async function resetPassword(token: string, password: string) {
+  if (!isResetToken(token)) return null;
+  const db = getDb();
+  const now = new Date();
+  const [claimed] = await db
+    .update(passwordResets)
+    .set({ usedAt: now })
+    .where(and(eq(passwordResets.tokenHash, hashToken(token)), isNull(passwordResets.usedAt), gt(passwordResets.expiresAt, now)))
+    .returning({ userId: passwordResets.userId });
+  if (!claimed) return null;
+
+  const [user] = await db.update(users).set({ passwordHash: hashPassword(password) }).where(eq(users.id, claimed.userId)).returning();
+  await db
+    .update(passwordResets)
+    .set({ usedAt: now })
+    .where(and(eq(passwordResets.userId, claimed.userId), isNull(passwordResets.usedAt)));
+  return user ?? null;
 }

@@ -67,10 +67,10 @@ lib/connector                connector tools (get_brief, get_lessons, give_feedb
 app/app/claude               setup steps and personal keys for the connector
 drizzle/                     migrations, applied in order by scripts/migrate.mjs
 scripts/seeds/               setup data, run by scripts/seed.mjs
-lib/db                       clients, briefs, brief_state, rule_changes, feedback, lessons, api_keys, learn_runs, meta_changes, guidance
+lib/db                       users, invites, password_resets, clients, briefs, brief_state, rule_changes, feedback, lessons, api_keys, learn_runs, meta_changes, guidance
 ```
 
-`/` and `/login` are public. `/app` requires a user in the database. `/app/setup` is for super admins only. Super admins invite any role (including super admin). Admins invite members. Admins and super admins change the budget rules; members only read them. You can only remove people below your role; same or higher stays. An invite link is `/invite/[token]`. Cron stays behind `CRON_SECRET`. People are not stored in env vars.
+`/`, `/login`, `/forgot` and `/reset/[token]` are public. A reset link works once, for an hour; only its hash is stored (`password_resets`). `/app` requires a user in the database. `/app/setup` is for super admins only. Super admins invite any role (including super admin). Admins invite members. Admins and super admins change the budget rules; members only read them. You can only remove people below your role; same or higher stays. An invite link is `/invite/[token]`. Cron stays behind `CRON_SECRET`. People are not stored in env vars.
 
 Secrets stay in `.env` locally and in Railway env in production. Do not commit `.env`.
 

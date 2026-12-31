@@ -59,11 +59,13 @@ Turn NEW_WORDS into lessons the advisor can follow every morning:
 - replace: a saved lesson the new words clearly change on purpose ("from now on", "instead", "I changed my mind", "forget what I said about"). Give the lesson id and the new text.
 - clashes: anything in NEW_WORDS that goes against a saved lesson or EARLIER_WORDS without saying it is a change on purpose. Do not apply it. text says what clashes in plain words, with the date of the earlier words when there is one, e.g. "On Dec 3 you said to wait 5 days before turning off a new video ad set. Now you say 3 days." proposed is the lesson if the new words win. lessonId is the saved lesson it clashes with, or null.
 - ruleIdeas: anything that needs a budget rule changed, since lessons can't break the rules below. One plain sentence each: what they asked for and which rule is in the way.
-- reply: two or three short sentences back to the person: what you took from it, and what needs them, if anything. Plain words, no jargon.
+- reply: two or three short sentences back to the person: what you took from it, and what needs them, if anything. Plain words, no jargon. Call lessons lessons, never rules: the budget rules are separate.
 
 TODAYS_CALLS, when given, are the budget calls in the brief the person is looking at, each with a callId. When NEW_WORDS react to one of them, put it in callFeedback: the callId, rating "up" if they agree and "down" if they don't, and note: what they said about it, short and in their words. A reaction to one call goes in callFeedback only. Make it a lesson as well only when they say it should hold from now on or for other ad sets. With no TODAYS_CALLS, callFeedback is empty.
 
-When NOTES_ONLY is true, this person can't change lessons themselves: what you put in add is saved as their feedback, and Maestro weighs it with other feedback before it becomes a lesson. Leave replace and clashes empty, and in reply say it was saved as feedback, not that a lesson was added. Call lessons lessons, never rules: the budget rules are separate.
+When NOTES_ONLY is true, this person can't change lessons themselves: what you put in add is saved as their feedback, and Maestro weighs it with other feedback before it becomes a lesson. Leave replace and clashes empty, and in reply say it was saved as feedback, not that a lesson was added.
+
+Lessons hold for good. Words meant only for a short time ("today", "this week", "until Friday") are not lessons: put them in callFeedback when they are about one of TODAYS_CALLS, and say in reply that lessons last until changed, so they can say it as a standing rule if they want one.
 
 Never write a lesson that asks the advisor to write to Meta or make changes itself. It only recommends. Do not bring back a removed lesson unless NEW_WORDS ask for it in so many words.
 

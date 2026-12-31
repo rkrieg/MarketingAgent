@@ -41,7 +41,9 @@ async function ClaudeBody() {
   const num = "grid size-6 shrink-0 place-items-center rounded-full bg-raised text-xs font-semibold text-fg";
 
   return (
-    <>
+    <div className="grid items-start gap-6 xl:grid-cols-2">
+      {/* Left: setting it up. */}
+      <div className="flex min-w-0 flex-col gap-6">
       <Card title="Connect Maestro to your Claude" description="Once, about a minute. Works on the Claude website and the desktop app.">
         <ol className="flex flex-col gap-4">
           <li className={step}>
@@ -87,6 +89,13 @@ async function ClaudeBody() {
         </ol>
       </Card>
 
+      <Card title="Your keys" description="Each key works only for you. Feedback and lessons you give in Claude are saved under your name. Remove a key to stop it working." flush>
+        <Keys keys={keys} />
+      </Card>
+      </div>
+
+      {/* Right: using it. */}
+      <div className="flex min-w-0 flex-col gap-6">
       <Card title="Teach Maestro from Claude" description="Tell Claude how you run budgets, and Maestro learns it. No forms.">
         <ol className="flex flex-col gap-4">
           <li className={step}>
@@ -126,17 +135,14 @@ async function ClaudeBody() {
           ))}
         </ul>
       </Card>
-
-      <Card title="Your keys" description="Each key works only for you. Feedback and lessons you give in Claude are saved under your name. Remove a key to stop it working." flush>
-        <Keys keys={keys} />
-      </Card>
-    </>
+      </div>
+    </div>
   );
 }
 
 export default function ClaudePage() {
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
+    <div className="flex max-w-7xl flex-col gap-6">
       <PageHeader title="Claude" description="Use Maestro inside your own Claude chat: read the brief, react to its calls, and teach it how you run budgets." />
       <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-raised" />}>
         <ClaudeBody />

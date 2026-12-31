@@ -76,11 +76,13 @@ export type TellOptions = {
   voter?: Voter;
   // Admins write lessons straight away. Others' general guidance is saved as a note, and the learning step decides.
   canWriteLessons?: boolean;
+  // Where the words were told.
+  source?: "app" | "claude";
 };
 
 export async function tellMaestro(clientId: string, by: string, words: string, rules: Rules, options: TellOptions = {}): Promise<GuidanceRow> {
   const db = getDb();
-  const [row] = await db.insert(guidance).values({ clientId, by, words }).returning();
+  const [row] = await db.insert(guidance).values({ clientId, by, words, source: options.source ?? "app" }).returning();
 
   try {
     const result = await readWords(clientId, row, rules, options);

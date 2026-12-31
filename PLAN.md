@@ -55,7 +55,7 @@ Read-only. Recommendations stay in the brief. This job does not edit Meta.
 
 - A remote MCP connector at `/api/mcp` (stateless, official MCP SDK). People add it in their own Claude as a custom connector.
 - Each person makes a personal key on `/app/claude`. Claude sends it as `Authorization: Bearer`. Only its hash is stored. Feedback is saved under that person.
-- Tools: `get_brief` (latest or by date), `get_lessons` (lessons, rule ideas, budget rules, recent feedback), `give_feedback` (on one call, or a general note). It reads Maestro's data only. No Meta writes.
+- Tools: `get_brief` (latest or by date), `get_lessons` (lessons, rule ideas, budget rules, recent feedback), `give_feedback` (on one call, or a general note), `teach_maestro` (the person's own words, read like the Tell Maestro box: lessons, ratings on calls they mention, clashes; saved word for word with source `claude`), `settle_clash` (admins pick the new or the old lesson). It reads Maestro's data only. No Meta writes.
 
 ## Stack
 

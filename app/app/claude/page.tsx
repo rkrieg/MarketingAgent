@@ -16,8 +16,9 @@ function when(date: Date) {
 const examples = [
   "Pull today's Maestro brief and tell me what you'd do differently.",
   "The trim on LandmanWife2 is wrong. It just had a bad weekend.",
-  "Tell Maestro: don't change budgets on weekends.",
-  "What has Maestro learned from me so far?",
+  "Teach Maestro: don't change budgets on weekends, and give new video ad sets 5 days before turning them off.",
+  "Here are my notes on how I run budgets. Teach Maestro all of it.",
+  "What has Maestro learned from me so far? Anything it needs me to decide?",
 ];
 
 async function ClaudeBody() {
@@ -85,7 +86,7 @@ async function ClaudeBody() {
         </ol>
       </Card>
 
-      <Card title="Things to say" description="Talk normally. When you agree or disagree with a call, Claude saves it for Maestro, which learns from it a minute later.">
+      <Card title="Things to say" description="Talk normally. Agree or disagree with a call, or say how you want things done from now on, and Claude passes your words to Maestro. It saves them word for word, turns them into lessons, and asks you when something clashes with what it already learned.">
         <ul className="flex flex-col gap-2">
           {examples.map((example) => (
             <li key={example} className="rounded-lg bg-raised px-3 py-2 text-sm text-body">

@@ -190,6 +190,8 @@ export const guidance = pgTable(
       .references(() => clients.id),
     words: text("words").notNull(),
     by: text("by").notNull(),
+    // Where the words were told: "app" (Lessons page or the brief) or "claude" (the connector).
+    source: text("source").notNull().default("app"),
     result: jsonb("result"),
     error: text("error"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),

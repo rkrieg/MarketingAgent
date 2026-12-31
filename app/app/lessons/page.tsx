@@ -112,7 +112,7 @@ async function LessonsBody() {
     return {
       id: row.id,
       words: row.words,
-      meta: `${row.by} · ${when(row.createdAt)}`,
+      meta: `${row.by}${row.source === "claude" ? " in Claude" : ""} · ${when(row.createdAt)}`,
       reply: result?.reply ?? null,
       added: result?.added.length ?? 0,
       rated: result?.calls?.length ?? 0,

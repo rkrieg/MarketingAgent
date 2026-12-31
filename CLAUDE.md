@@ -63,7 +63,7 @@ lib/learning                 feedback store, lessons store, learn step (Claude, 
 lib/learning/changes.ts      Meta changes with that morning's numbers; habits of the people ticked on Lessons become lessons
 lib/learning/guidance.ts     guidelines told in a person's own words: saved word for word, turned into lessons, clashes flagged; on the brief, reactions to its calls become 👍 / 👎
 app/api/mcp                  Maestro connector for Claude (key checked here)
-lib/connector                connector tools (get_brief, get_lessons, give_feedback) and personal keys
+lib/connector                connector tools (get_brief, get_lessons, give_feedback, teach_maestro, settle_clash) and personal keys
 app/app/claude               setup steps and personal keys for the connector
 drizzle/                     migrations, applied in order by scripts/migrate.mjs
 scripts/seeds/               setup data, run by scripts/seed.mjs

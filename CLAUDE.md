@@ -41,6 +41,8 @@ Follow the rules in `PLAN.md`. Output shape is `lib/brief/schema.ts`.
 ```
 app/page.tsx                 public landing
 app/login/page.tsx           email and password
+app/auth-shell.tsx           the glass card around sign in, forgot, reset and invite
+app/globals.css              color tokens, glass and ambient light, the four font sizes and the 8px spacing
 app/app/page.tsx             signed-in home
 app/api/cron/brief/route.ts  morning job
 lib/auth.ts                  session cookie

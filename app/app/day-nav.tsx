@@ -7,7 +7,7 @@ import { longDay } from "./format";
 import { inputClass } from "./ui";
 
 const step =
-  "grid size-9 place-items-center rounded-lg border border-line-strong bg-field text-body transition hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-field";
+  "grid size-10 place-items-center rounded-lg border border-line-strong bg-field text-body transition hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-field";
 
 // Moves between saved briefs. `days` run newest first. The open tab stays open.
 export function DayNav({ days, day }: { days: string[]; day: string | null }) {
@@ -35,14 +35,14 @@ export function DayNav({ days, day }: { days: string[]; day: string | null }) {
   );
 
   return (
-    <div aria-busy={pending} className={`flex items-center gap-1.5 transition-opacity ${pending ? "opacity-60" : ""}`}>
+    <div aria-busy={pending} className={`flex items-center gap-2 transition-opacity ${pending ? "opacity-60" : ""}`}>
       {arrow("Older brief", at >= 0 ? days[at + 1] : undefined, "M10 3.5L5.5 8l4.5 4.5")}
       <select
         aria-label="Brief date"
         value={day ?? ""}
         disabled={pending}
         onChange={(event) => go(event.target.value)}
-        className={`${inputClass} min-w-[170px]`}
+        className={`${inputClass} min-w-[176px]`}
       >
         {at < 0 ? <option value={day ?? ""}>Pick a date</option> : null}
         {days.map((value, index) => (

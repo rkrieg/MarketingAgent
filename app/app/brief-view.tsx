@@ -51,12 +51,12 @@ function span(range: { start: string; end: string }) {
 function Name({ name, tags }: { name: string; tags?: ReactNode }) {
   const { title, detail } = splitName(name);
   return (
-    <div className="flex min-w-[215px] flex-col gap-1">
-      <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex min-w-[216px] flex-col">
+      <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium text-fg [overflow-wrap:anywhere]">{title}</span>
         {tags}
       </div>
-      {detail ? <span className="text-[11px] leading-snug text-subtle [overflow-wrap:anywhere]">{detail}</span> : null}
+      {detail ? <span className="text-xs text-subtle [overflow-wrap:anywhere]">{detail}</span> : null}
     </div>
   );
 }
@@ -75,18 +75,18 @@ function Status({ status, learning }: { status: string | null; learning?: string
     learning === "FAIL" ? "Learning limited" : learning === "LEARNING" ? "Learning" : null;
 
   return (
-    <div className="flex flex-col gap-0.5">
-      <span className="inline-flex items-center gap-1.5 text-body">
-        <span className={`size-1.5 rounded-full ${s?.dot ?? "bg-faint"}`} />
+    <div className="flex flex-col">
+      <span className="inline-flex items-center gap-2 text-body">
+        <span className={`size-2 rounded-full ${s?.dot ?? "bg-faint"}`} />
         {s?.label ?? dash}
       </span>
-      {learningLabel ? <span className="text-[11px] text-subtle">{learningLabel}</span> : null}
+      {learningLabel ? <span className="text-xs text-subtle">{learningLabel}</span> : null}
     </div>
   );
 }
 
 function VsAccount({ value }: { value: number | null }) {
-  if (value === null) return <span className="text-faint">{dash}</span>;
+  if (value === null) return <span className="text-subtle">{dash}</span>;
   const change = (value - 1) * 100;
   if (Math.abs(change) < 0.5) return <span className="text-muted">even</span>;
   return (
@@ -98,11 +98,11 @@ function VsAccount({ value }: { value: number | null }) {
 }
 
 function Call({ rec }: { rec: Recommendation | null }) {
-  if (!rec) return <span className="text-faint">{dash}</span>;
+  if (!rec) return <span className="text-subtle">{dash}</span>;
   return (
-    <div className="flex w-[200px] flex-col items-start gap-1.5">
+    <div className="flex w-[200px] flex-col items-start gap-2">
       <CallChip rec={rec} />
-      <span className="text-[11px] leading-snug text-muted">{rec.reason}</span>
+      <span className="text-xs text-muted">{rec.reason}</span>
     </div>
   );
 }
@@ -134,16 +134,19 @@ function Delta({
 
 // ---------- table scaffolding ----------
 
-const th = "px-2 py-2.5 [&:not(.text-left):not(.text-center)]:text-right text-[11px] font-medium uppercase tracking-wider text-subtle whitespace-nowrap";
+const th = "px-2 py-2 [&:not(.text-left):not(.text-center)]:text-right text-xs font-medium uppercase tracking-wide text-subtle whitespace-nowrap";
 // Cells stay on one line unless they carry the "wrap" class (names, calls, issues).
-const td = "px-2 py-3 [&:not(.text-left)]:text-right align-top tabular-nums text-body [&:not(.wrap)]:whitespace-nowrap";
-const stickyTh = "sticky left-0 z-10 bg-surface text-left";
-const stickyTd = "sticky left-0 z-10 bg-surface text-left group-hover:bg-row-hover";
+const cell = "px-2 [&:not(.text-left)]:text-right align-top tabular-nums text-body [&:not(.wrap)]:whitespace-nowrap";
+const td = `${cell} py-4`;
+// The column that stays put is solid, so the numbers scrolling under it can't be read through it.
+// It covers the row's own line, so it draws one.
+const stickyTh = "sticky left-0 z-10 bg-frost pl-4 sm:pl-6 text-left";
+const stickyTd = "sticky left-0 z-10 bg-frost pl-4 sm:pl-6 text-left shadow-[inset_0_1px_0_var(--line)] transition-colors group-hover:bg-frost-hover";
 
 function Scroll({ children }: { children: ReactNode }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-[13px]">{children}</table>
+      <table className="w-full border-collapse text-sm">{children}</table>
     </div>
   );
 }
@@ -205,11 +208,11 @@ function KpiTiles({ brief }: { brief: Brief }) {
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-3 xl:grid-cols-5">
+    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
       {tiles.map((tile) => (
-        <div key={tile.label} className="flex flex-col gap-1.5 bg-surface px-4 py-4 last:col-span-2 xl:last:col-span-1">
-          <span className="text-[13px] text-muted">{tile.label}</span>
-          <span className="text-[26px] font-semibold leading-none tracking-tight text-fg">{tile.value}</span>
+        <div key={tile.label} className="glass flex flex-col gap-2 rounded-2xl p-4 last:col-span-2 xl:last:col-span-1">
+          <span className="text-sm text-muted">{tile.label}</span>
+          <span className="text-3xl font-semibold tracking-tight tabular-nums text-fg">{tile.value}</span>
           <span className="text-xs">{tile.delta}</span>
           <span className="text-xs text-subtle">{tile.base}</span>
         </div>
@@ -241,7 +244,7 @@ function KpiMatrix({ brief }: { brief: Brief }) {
 
   const row = (label: string, show: (k: Kpi) => string, note?: boolean) => (
     <Row key={label}>
-      <td className={`${td} ${stickyTd} text-body`}>
+      <td className={`${cell} py-2 ${stickyTd} text-body`}>
         {label}
         {note ? <span className="text-subtle">*</span> : null}
       </td>
@@ -251,7 +254,7 @@ function KpiMatrix({ brief }: { brief: Brief }) {
           return (
             <td
               key={`${w.key}-${s.key}`}
-              className={`${td} ${i === 0 ? "border-l border-line" : ""} ${
+              className={`${cell} py-2 ${i === 0 ? "border-l border-line" : ""} ${
                 s.key === "allIn" ? "font-semibold text-fg" : ""
               } ${w.key === "8w" ? "text-muted" : ""}`}
             >
@@ -290,7 +293,7 @@ function KpiMatrix({ brief }: { brief: Brief }) {
         {metrics.map((m) => row(m.label, m.show, m.revenue))}
         {funnelLabels.length > 0 ? (
           <tr className="border-t border-line">
-            <td colSpan={10} className="sticky left-0 bg-surface px-3 pb-1 pt-4 text-[11px] font-medium uppercase tracking-wider text-subtle">
+            <td colSpan={10} className="px-4 pb-2 pt-4 sm:px-6 text-xs font-medium uppercase tracking-wide text-subtle">
               Funnel
             </td>
           </tr>
@@ -350,8 +353,8 @@ function CampaignTable({ brief }: { brief: Brief }) {
             </td>
             <td className={td}>
               {c.dailyBudget ? (
-                <span className="flex flex-col items-end gap-0.5">
-                  {money(c.dailyBudget)}/day <span className="text-[11px] text-subtle">CBO</span>
+                <span className="flex flex-col items-end">
+                  {money(c.dailyBudget)}/day <span className="text-xs text-subtle">CBO</span>
                 </span>
               ) : c.lifetimeBudget ? (
                 `${money(c.lifetimeBudget)} total`
@@ -483,7 +486,7 @@ function CreativeTable({ creatives }: { creatives: CreativeRow[] }) {
         {creatives.map((ad) => (
           <Row key={ad.id}>
             <td className={`${td} ${stickyTd} wrap`}>
-              <span className="block min-w-[220px] max-w-[320px] font-medium text-fg [overflow-wrap:anywhere]">
+              <span className="block min-w-[224px] max-w-[320px] font-medium text-fg [overflow-wrap:anywhere]">
                 {ad.name}
               </span>
             </td>
@@ -519,7 +522,7 @@ const severityMeta: Record<Blocker["severity"], { label: string; icon: "x" | "al
 
 function Blockers({ blockers }: { blockers: Blocker[] }) {
   if (blockers.length === 0) {
-    return <p className="px-5 py-5 text-sm text-muted">Nothing blocking.</p>;
+    return <p className="px-4 sm:px-6 py-6 text-sm text-muted">Nothing blocking.</p>;
   }
   const order: Blocker["severity"][] = ["critical", "warning", "info"];
   return (
@@ -528,13 +531,13 @@ function Blockers({ blockers }: { blockers: Blocker[] }) {
         blockers
           .filter((b) => b.severity === severity)
           .map((b, i) => (
-            <li key={`${severity}-${i}`} className="flex gap-3 px-5 py-3.5">
-              <StatusIcon kind={severityMeta[severity].icon} className={`mt-0.5 ${severityMeta[severity].text}`} />
+            <li key={`${severity}-${i}`} className="flex gap-4 px-4 sm:px-6 py-4">
+              <StatusIcon kind={severityMeta[severity].icon} className={`${severityMeta[severity].text}`} />
               <div className="flex min-w-0 flex-col gap-1">
-                <span className={`text-[11px] font-medium uppercase tracking-wider ${severityMeta[severity].text}`}>
+                <span className={`text-xs font-medium uppercase tracking-wide ${severityMeta[severity].text}`}>
                   {severityMeta[severity].label}
                 </span>
-                <span className="text-sm leading-relaxed text-body [overflow-wrap:anywhere]">{b.text}</span>
+                <span className="text-sm text-body [overflow-wrap:anywhere]">{b.text}</span>
               </div>
             </li>
           )),
@@ -553,13 +556,13 @@ type CallVote = FeedbackRow & { targetId: string; verdict: "up" | "down" };
 function Calls({ calls, briefId, votes, me }: { calls: HistoryCall[]; briefId: string; votes: CallVote[]; me: string }) {
   const rated = new Set(votes.filter((v) => v.voter === me).map((v) => v.targetId));
   if (calls.length === 0) {
-    return <p className="px-5 py-5 text-sm text-muted">No budget changes for this day.</p>;
+    return <p className="px-4 sm:px-6 py-6 text-sm text-muted">No budget changes for this day.</p>;
   }
   const sorted = [...calls].sort((a, b) => callOrder[a.rec.action] - callOrder[b.rec.action]);
   const columns = "lg:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-6";
   return (
     <div>
-      <div className={`hidden border-b border-line px-5 py-2.5 text-xs font-medium text-subtle ${columns}`}>
+      <div className={`hidden border-b border-line px-4 sm:px-6 py-2 text-xs font-medium text-subtle ${columns}`}>
         <span>Call</span>
         <span>Why</span>
         <span>What should happen</span>
@@ -569,8 +572,8 @@ function Calls({ calls, briefId, votes, me }: { calls: HistoryCall[]; briefId: s
           const style = actionMeta[call.rec.action];
           const done = rated.has(call.targetId);
           return (
-            <li key={call.key} className={`flex flex-col gap-3 border-l-2 px-5 py-4 transition ${done ? "border-l-transparent bg-raised/40" : "border-l-primary"} ${columns}`} title={call.name}>
-              <div className="flex min-w-0 flex-col items-start gap-1.5">
+            <li key={call.key} className={`flex flex-col gap-4 border-l-2 px-4 sm:px-6 py-4 transition ${done ? "border-l-transparent bg-raised/40" : "border-l-primary"} ${columns}`} title={call.name}>
+              <div className="flex min-w-0 flex-col items-start gap-2">
                 <span className="flex items-center gap-2 text-sm font-semibold">
                   <span className={`size-2 shrink-0 rounded-full ${style.dot}`} />
                   <span className={style.text}>
@@ -580,11 +583,11 @@ function Calls({ calls, briefId, votes, me }: { calls: HistoryCall[]; briefId: s
                   </span>
                 </span>
                 <span className="text-sm text-fg [overflow-wrap:anywhere]">{splitName(call.name).title}</span>
-                <span className="flex flex-wrap gap-1.5">
+                <span className="flex flex-wrap gap-2">
                   <RepeatBadge firstDay={call.firstDay} />
                   {call.outcome.state !== "waiting" ? <OutcomeBadge outcome={call.outcome} /> : null}
                 </span>
-                <div className="mt-1.5 w-full">
+                <div className="mt-2 w-full">
                 <CallFeedback
                   briefId={briefId}
                   targetId={call.targetId}
@@ -612,8 +615,8 @@ function Calls({ calls, briefId, votes, me }: { calls: HistoryCall[]; briefId: s
 function ReviewProgress({ done, total }: { done: number; total: number }) {
   const all = done >= total;
   return (
-    <span className="flex items-center gap-2 text-[13px] text-muted">
-      <span className="h-1.5 w-20 overflow-hidden rounded-full bg-line" aria-hidden>
+    <span className="flex items-center gap-2 text-sm text-muted">
+      <span className="h-2 w-20 overflow-hidden rounded-full bg-line" aria-hidden>
         <span className={`block h-full rounded-full ${all ? "bg-good" : "bg-primary"}`} style={{ width: `${Math.round((done / total) * 100)}%` }} />
       </span>
       <span className={`tabular-nums ${all ? "font-medium text-good" : ""}`}>{all ? "All reviewed" : `${done} of ${total} reviewed`}</span>
@@ -623,9 +626,9 @@ function ReviewProgress({ done, total }: { done: number; total: number }) {
 
 function CallText({ label, text }: { label: string; text: string | null }) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5">
+    <div className="flex min-w-0 flex-col">
       <span className="text-xs font-medium text-subtle lg:hidden">{label}</span>
-      <span className={`text-[13px] leading-relaxed [overflow-wrap:anywhere] ${text ? "text-body" : "text-faint"}`}>
+      <span className={`text-sm [overflow-wrap:anywhere] ${text ? "text-body" : "text-subtle"}`}>
         {text ?? "Older briefs did not write this."}
       </span>
     </div>
@@ -643,22 +646,22 @@ function FollowUp({ previous }: { previous: HistoryDay }) {
       title={`What happened to ${new Date(`${previous.day}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" })}'s calls`}
       description={`The brief from ${longDay(previous.day)}, checked against Meta.`}
       action={
-        <Link href={`/app?date=${previous.day}`} className="text-[13px] font-medium text-muted underline underline-offset-2 hover:text-fg">
+        <Link href={`/app?date=${previous.day}`} className="text-sm font-medium text-muted underline underline-offset-2 hover:text-fg">
           Open
         </Link>
       }
     >
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-2">
         <p className="text-sm text-body">
           <span className="font-semibold text-fg">
             {done} of {total}
           </span>{" "}
           done in Meta
         </p>
-        <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-raised">
+        <div aria-hidden className="h-2 overflow-hidden rounded-full bg-raised">
           <div className="h-full rounded-full bg-good-solid" style={{ width: `${(done / total) * 100}%` }} />
         </div>
-        <p className="text-[13px] text-muted">
+        <p className="text-sm text-muted">
           {open === 0 ? "Nothing left open." : `${open} not done.`}
           {other > 0 ? ` ${other} changed another way.` : ""}
         </p>
@@ -680,11 +683,11 @@ const termsFor = (rules: Rules) => [
 
 function Terms({ rules }: { rules: Rules }) {
   return (
-    <dl className="grid gap-x-8 gap-y-3 px-4 py-4 sm:grid-cols-2">
+    <dl className="grid gap-x-8 gap-y-4 px-4 py-4 sm:grid-cols-2 sm:px-6">
       {termsFor(rules).map(([term, meaning]) => (
-        <div key={term} className="flex flex-col gap-0.5">
-          <dt className="text-[13px] font-medium text-fg">{term}</dt>
-          <dd className="text-[13px] leading-snug text-muted">{meaning}</dd>
+        <div key={term} className="flex flex-col">
+          <dt className="text-sm font-medium text-fg">{term}</dt>
+          <dd className="text-sm text-muted">{meaning}</dd>
         </div>
       ))}
     </dl>
@@ -812,8 +815,8 @@ export async function BriefPageBody({ searchParams }: { searchParams: Promise<Re
         flush
       >
         {calls.length > 0 ? (
-          <div className="flex flex-col gap-2 border-b border-line bg-raised/50 px-5 py-4">
-            <p className="text-[13px] text-body">
+          <div className="flex flex-col gap-2 border-b border-line bg-raised/50 px-4 sm:px-6 py-4">
+            <p className="text-sm text-body">
               <span className="font-medium text-fg">Review them all at once:</span> type or say your take on any of the calls below, and how you
               want things done from now on. Maestro marks each call you mention.
             </p>
@@ -829,10 +832,10 @@ export async function BriefPageBody({ searchParams }: { searchParams: Promise<Re
       </Card>
       <div className={`grid items-start gap-4 ${previous ? "lg:grid-cols-[1.25fr_1fr]" : ""}`}>
         <Card title="Key points">
-          <ul className="flex flex-col gap-3.5">
+          <ul className="flex flex-col gap-4">
             {b.bullets.map((bullet, i) => (
-              <li key={i} className="flex gap-3 text-sm leading-relaxed text-body">
-                <span aria-hidden className="mt-[9px] size-1.5 shrink-0 rounded-full bg-faint" />
+              <li key={i} className="flex gap-4 text-sm text-body">
+                <span aria-hidden className="mt-2 size-2 shrink-0 rounded-full bg-faint" />
                 <span className="min-w-0 [overflow-wrap:anywhere]">{bullet}</span>
               </li>
             ))}
@@ -925,7 +928,7 @@ export async function BriefPageBody({ searchParams }: { searchParams: Promise<Re
         eyebrow={`${longDay(chosen.day)}${isLatest ? " · Latest brief" : ""}`}
         title={b.account.name ?? row.clientName}
         description={
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-2">
             Data through {longDay(b.asOf)} · Ran {ranAt}
             {statusBadge}
             {row.notified ? <Badge tone="info">Sent to Slack</Badge> : null}

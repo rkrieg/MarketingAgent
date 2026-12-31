@@ -3,7 +3,7 @@
 import { useOptimistic, useState, useTransition } from "react";
 import { rateCall } from "@/app/actions/feedback";
 import { MicButton, useSpeech } from "./speech";
-import { ghostButton, inputClass, primaryButton } from "./ui";
+import { ghostButton, inputClass, smallPrimaryButton } from "./ui";
 
 export type Vote = { verdict: "up" | "down"; note: string | null };
 export type OtherVote = Vote & { name: string; source: string };
@@ -75,7 +75,7 @@ export function CallFeedback({
         disabled={pending}
         onClick={() => click(verdict)}
         title={on ? "Tap again to take it back" : undefined}
-        className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[13px] font-medium transition disabled:opacity-60 ${
+        className={`inline-flex h-8 items-center gap-2 rounded-lg border px-2 text-sm font-medium transition disabled:opacity-60 ${
           on ? tone : "border-line text-body hover:bg-raised hover:text-fg"
         }`}
       >
@@ -88,7 +88,7 @@ export function CallFeedback({
 
   return (
     <div className="flex w-full flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-2">
         {button("up", "Good call", ups)}
         {button("down", "Not right", downs)}
         {vote && !writing ? (
@@ -114,7 +114,7 @@ export function CallFeedback({
             send(vote.verdict, draft, () => setWriting(false));
           }}
         >
-          <label className="text-[12px] font-medium text-body" htmlFor={`note-${targetId}`}>
+          <label className="text-xs font-medium text-body" htmlFor={`note-${targetId}`}>
             {vote.verdict === "down" ? "Why not? What would you do instead?" : "Anything to add?"}
           </label>
           <textarea
@@ -129,10 +129,10 @@ export function CallFeedback({
               if (event.key === "Escape") close();
             }}
             placeholder={vote.verdict === "down" ? "e.g. Too early, give it till Friday" : "e.g. Right, and do the same for the other lowball ad sets"}
-            className={`${inputClass} h-auto min-h-16 py-2 leading-snug`}
+            className={`${inputClass} h-auto min-h-16 py-2`}
           />
           <span className="flex flex-wrap items-center gap-2">
-            <button type="submit" disabled={pending || !draft.trim()} className={`${primaryButton} h-8 px-3 text-[13px] disabled:opacity-60`}>
+            <button type="submit" disabled={pending || !draft.trim()} className={`${smallPrimaryButton} disabled:opacity-60`}>
               Save
             </button>
             <MicButton speech={speech} disabled={pending} />
@@ -146,7 +146,7 @@ export function CallFeedback({
       {notes.length > 0 ? (
         <ul className="flex flex-col gap-1">
           {notes.map((n, i) => (
-            <li key={i} className="text-[12px] leading-snug text-muted [overflow-wrap:anywhere]">
+            <li key={i} className="text-xs text-muted [overflow-wrap:anywhere]">
               <span aria-hidden>{n.verdict === "up" ? "👍" : "👎"} </span>
               <span className="font-medium text-body">{n.name}</span>
               {n.source === "slack" ? " in Slack" : n.source === "claude" ? " in Claude" : ""}: “{n.note}”
@@ -155,7 +155,7 @@ export function CallFeedback({
         </ul>
       ) : null}
 
-      {message ? <p className="text-[12px] font-medium text-critical">{message}</p> : null}
+      {message ? <p className="text-xs font-medium text-critical">{message}</p> : null}
     </div>
   );
 }

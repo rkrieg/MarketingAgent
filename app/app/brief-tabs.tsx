@@ -2,6 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, type KeyboardEvent, type ReactNode } from "react";
+import { segment, segmentBar } from "./ui";
 
 export type BriefTab = {
   id: string;
@@ -60,7 +61,7 @@ export function BriefTabs({ tabs }: { tabs: BriefTab[] }) {
         role="tablist"
         aria-label="Brief"
         onKeyDown={onKeyDown}
-        className="sticky top-0 z-20 -mx-5 flex gap-5 overflow-x-auto border-b border-line bg-canvas px-5 md:mx-0 md:gap-6 md:px-0"
+        className={`sticky top-2 z-20 md:top-4 glass-bar ${segmentBar}`}
       >
         {tabs.map((tab, index) => {
           const on = tab.id === active.id;
@@ -74,13 +75,11 @@ export function BriefTabs({ tabs }: { tabs: BriefTab[] }) {
               aria-controls={`panel-${tab.id}`}
               tabIndex={on ? 0 : -1}
               onClick={() => open(index)}
-              className={`flex shrink-0 items-center gap-2 border-b-2 py-3 text-sm transition-colors focus-visible:-outline-offset-2 ${
-                on ? "border-fg font-medium text-fg" : "border-transparent text-muted hover:text-fg"
-              }`}
+              className={segment(on)}
             >
               {tab.label}
               {tab.count ? (
-                <span className={`rounded-full px-1.5 py-0.5 text-[11px] font-medium leading-none tabular-nums ${countTone[tab.tone ?? "neutral"]}`}>
+                <span className={`grid h-6 min-w-6 place-items-center rounded-full px-2 text-xs font-medium tabular-nums ${countTone[tab.tone ?? "neutral"]}`}>
                   {tab.count}
                 </span>
               ) : null}

@@ -30,12 +30,12 @@ async function SidebarBody() {
       <div className={navSlot}>
         <Nav items={items} />
       </div>
-      <div className="hidden items-center gap-3 border-t border-line pt-4 md:order-4 md:flex">
+      <div className="hidden items-center gap-2 border-t border-line pt-4 md:order-4 md:flex">
         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-raised text-xs font-semibold uppercase text-body">
           {user.email.slice(0, 1)}
         </span>
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-[13px] text-body" title={user.email}>
+          <span className="truncate text-sm text-body" title={user.email}>
             {user.email}
           </span>
           <span className="text-xs text-subtle">{roleLabel[user.role]}</span>
@@ -44,7 +44,7 @@ async function SidebarBody() {
           <Tooltip label="Sign out" side="sidebar" align="end">
             <button
               type="submit"
-              className="grid size-8 place-items-center rounded-md text-subtle transition hover:bg-raised hover:text-fg"
+              className="grid size-8 place-items-center rounded-lg text-subtle transition hover:bg-raised hover:text-fg"
             >
               <svg viewBox="0 0 16 16" aria-hidden className="size-4">
                 <path
@@ -62,7 +62,7 @@ async function SidebarBody() {
         </form>
       </div>
       <form action={logout} className="order-3 md:hidden">
-        <button type="submit" className="rounded-lg px-3 py-2 text-sm text-muted hover:text-fg">
+        <button type="submit" className="h-10 rounded-lg px-2 text-sm text-muted hover:text-fg">
           Sign out
         </button>
       </form>
@@ -73,23 +73,23 @@ async function SidebarBody() {
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-full flex-1 flex-col md:flex-row">
-      <aside className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-2 border-b border-line bg-surface px-4 py-3 md:sticky md:top-0 md:h-screen md:w-60 md:flex-col md:flex-nowrap md:items-stretch md:gap-6 md:border-b-0 md:border-r md:px-3 md:py-5">
-        <Link href="/app" className="mr-auto flex items-center gap-2.5 px-2 md:mr-0">
-          <span className="grid size-7 place-items-center rounded-lg bg-primary text-sm font-bold text-on-primary">M</span>
-          <span className="flex flex-col leading-tight">
+      <aside className="glass relative z-30 m-2 flex shrink-0 flex-wrap items-center gap-2 rounded-2xl p-2 md:sticky md:top-4 md:m-4 md:mr-0 md:h-[calc(100vh-2rem)] md:w-64 md:flex-col md:flex-nowrap md:items-stretch md:gap-6 md:rounded-3xl md:p-4">
+        <Link href="/app" className="mr-auto flex items-center gap-2 px-2 md:mr-0">
+          <span className="grid size-8 place-items-center rounded-lg bg-primary text-sm font-bold text-on-primary">M</span>
+          <span className="flex flex-col">
             <span className="text-sm font-semibold text-fg">Maestro</span>
-            <span className="hidden text-[11px] text-subtle md:block">Ads advisor</span>
+            <span className="hidden text-xs text-subtle md:block">Ads advisor</span>
           </span>
         </Link>
         <div className="order-2 flex items-center justify-between md:order-3 md:px-2">
-          <span className="hidden text-[13px] text-muted md:block">Theme</span>
+          <span className="hidden text-sm text-muted md:block">Theme</span>
           <ThemeToggle tooltip="sidebar" />
         </div>
         <Suspense fallback={<div className={navSlot}><Nav items={baseNav} /></div>}>
           <SidebarBody />
         </Suspense>
       </aside>
-      <main className="min-w-0 flex-1 px-5 py-8 md:px-10 md:py-10">
+      <main className="min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8">
         <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-8">{children}</div>
       </main>
     </div>

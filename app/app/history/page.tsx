@@ -44,10 +44,10 @@ async function History({ searchParams }: { searchParams: Query }) {
 function Skeleton() {
   return (
     <div className="flex animate-pulse flex-col gap-4">
-      <div className="h-9 rounded-lg bg-raised" />
-      <div className="h-11 border-b border-line" />
-      <div className="h-72 rounded-xl bg-raised" />
-      <div className="h-72 rounded-xl bg-raised" />
+      <div className="h-10 rounded-lg bg-raised" />
+      <div className="h-12 rounded-2xl bg-raised" />
+      <div className="h-72 rounded-2xl bg-raised" />
+      <div className="h-72 rounded-2xl bg-raised" />
     </div>
   );
 }

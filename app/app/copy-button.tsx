@@ -13,7 +13,7 @@ export function CopyButton({ value, label = "Copy link" }: { value: string; labe
         setCopied(true);
         setTimeout(() => setCopied(false), 1500);
       }}
-      className="inline-flex h-8 items-center rounded-md border border-line-strong px-2.5 text-[13px] text-body transition hover:border-subtle hover:text-fg"
+      className="inline-flex h-8 items-center rounded-lg border border-line-strong px-2 text-sm text-body transition hover:border-subtle hover:text-fg"
     >
       {copied ? "Copied" : label}
     </button>

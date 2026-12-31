@@ -15,8 +15,8 @@ export function Widget({
   children: ReactNode;
 }) {
   return (
-    <details className="rounded-xl border border-line bg-surface">
-      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-2 rounded-[inherit] px-4 py-3.5 transition-colors hover:bg-row-hover sm:px-5 [&::-webkit-details-marker]:hidden">
+    <details className="glass rounded-2xl">
+      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-2 rounded-[inherit] px-4 py-4 transition-colors hover:bg-row-hover sm:px-6 [&::-webkit-details-marker]:hidden">
         <svg
           viewBox="0 0 16 16"
           aria-hidden
@@ -24,18 +24,18 @@ export function Widget({
         >
           <path d="M6 3.5L10.5 8 6 12.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
         </svg>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-sm font-semibold text-fg [overflow-wrap:anywhere]">{title}</span>
-          {description ? <span className="text-[13px] leading-snug text-muted">{description}</span> : null}
+          {description ? <span className="text-sm text-muted">{description}</span> : null}
         </span>
-        {facts ? <span className="flex w-full flex-wrap gap-1.5 pl-7 sm:w-auto sm:pl-0">{facts}</span> : null}
+        {facts ? <span className="flex w-full flex-wrap gap-2 pl-8 sm:w-auto sm:pl-0">{facts}</span> : null}
       </summary>
-      <div className="overflow-hidden rounded-b-[inherit] border-t border-line">{children}</div>
+      <div className="overflow-hidden rounded-b-[15px] border-t border-line">{children}</div>
     </details>
   );
 }
 
 // Where the numbers come from, under a table.
 export function Note({ children }: { children: ReactNode }) {
-  return <p className="text-xs leading-relaxed text-subtle">{children}</p>;
+  return <p className="text-xs text-subtle">{children}</p>;
 }

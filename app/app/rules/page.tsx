@@ -43,14 +43,14 @@ async function RulesBody() {
       <RulesForm saved={current} basedOn={saved[0]?.id ?? null} canEdit={canEdit} />
 
       <Card title="Always on" description="These keep the advice safe and can't be changed here.">
-        <ul className="flex flex-col gap-3 text-sm leading-relaxed text-body">
+        <ul className="flex flex-col gap-4 text-sm text-body">
           {[
             "Maestro only gives advice. It never changes anything in Meta.",
             "An ad set whose ads are all rejected is never raised, because it isn't running.",
             "Ad sets are compared with this account's own average, not a fixed target. Buy Before You Sell is compared with itself.",
             "Revenue from the last two days is left out, because it is still coming in.",
           ].map((text) => (
-            <li key={text} className="flex gap-3">
+            <li key={text} className="flex gap-4">
               <svg viewBox="0 0 16 16" aria-hidden className="mt-1 size-4 shrink-0 text-subtle">
                 <path
                   d="M4.5 7V5.25a3.5 3.5 0 017 0V7M3.75 7h8.5v6.25h-8.5z"
@@ -71,7 +71,7 @@ async function RulesBody() {
         {log.length > 0 ? (
           <ul className="divide-y divide-line">
             {log.map((change) => (
-              <li key={change.id} className="flex flex-col gap-1 px-5 py-3.5">
+              <li key={change.id} className="flex flex-col gap-1 px-4 sm:px-6 py-4">
                 {changedRules(change.before, change.rules).map((key) => (
                   <span key={key} className="text-sm text-fg">
                     {ruleInfo[key].label}:{" "}
@@ -96,7 +96,7 @@ export default function RulesPage() {
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <PageHeader title="Rules" description="How Maestro decides what to recommend. Changes apply from the next daily brief." />
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-raised" />}>
+      <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-raised" />}>
         <RulesBody />
       </Suspense>
     </div>

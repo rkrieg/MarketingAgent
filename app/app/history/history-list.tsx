@@ -7,7 +7,7 @@ import type { HistoryCall, HistoryDay } from "@/lib/brief/history";
 import type { OutcomeState } from "@/lib/brief/outcomes";
 import { CallChip, OutcomeBadge, RepeatBadge } from "../call";
 import { longDay, plural, splitName } from "../format";
-import { Badge, Card, ghostButton, inputClass } from "../ui";
+import { Badge, Card, ghostButton, inputClass, segment, segmentBar } from "../ui";
 import { rangeOptions, type Range } from "./range";
 
 const statuses: { id: string; label: string; states: OutcomeState[] | null }[] = [
@@ -33,22 +33,22 @@ const inStatus = (call: HistoryCall, id: string) => {
 function CallRow({ call }: { call: HistoryCall }) {
   const { title, detail } = splitName(call.name);
   return (
-    <li className="grid gap-x-6 gap-y-2 px-5 py-3.5 sm:grid-cols-[170px_minmax(0,1fr)_auto]">
+    <li className="grid gap-x-6 gap-y-2 px-4 sm:px-6 py-4 sm:grid-cols-[176px_minmax(0,1fr)_auto]">
       <div>
         <CallChip rec={call.rec} />
       </div>
-      <div className="flex min-w-0 flex-col gap-0.5">
+      <div className="flex min-w-0 flex-col">
         <span className="text-sm font-medium text-fg [overflow-wrap:anywhere]">{title}</span>
         {detail ? <span className="text-xs text-subtle [overflow-wrap:anywhere]">{detail}</span> : null}
-        <span className="pt-0.5 text-[13px] leading-snug text-muted">{call.rec.reason}</span>
+        <span className="text-sm text-muted">{call.rec.reason}</span>
         {call.rec.expect ? (
-          <span className="text-[13px] leading-snug text-muted">
+          <span className="text-sm text-muted">
             <span className="font-medium text-subtle">What should happen: </span>
             {call.rec.expect}
           </span>
         ) : null}
       </div>
-      <div className="flex flex-wrap items-start gap-1.5 sm:max-w-[260px] sm:justify-end">
+      <div className="flex flex-wrap items-start gap-2 sm:max-w-[264px] sm:justify-end">
         <RepeatBadge firstDay={call.firstDay} />
         <OutcomeBadge outcome={call.outcome} />
       </div>
@@ -104,7 +104,7 @@ export function HistoryList({ days, range, from, to }: { days: HistoryDay[]; ran
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-2">
         <input
           type="search"
@@ -173,8 +173,8 @@ export function HistoryList({ days, range, from, to }: { days: HistoryDay[]; ran
         ) : null}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line">
-        <div role="group" aria-label="Status" className="-mx-5 flex gap-5 overflow-x-auto px-5 sm:mx-0 sm:px-0">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <div role="group" aria-label="Status" className={`glass max-w-full ${segmentBar}`}>
           {statuses.map((option) => {
             const on = option.id === status;
             return (
@@ -183,17 +183,15 @@ export function HistoryList({ days, range, from, to }: { days: HistoryDay[]; ran
                 type="button"
                 aria-pressed={on}
                 onClick={() => filter({ status: option.id === "all" ? null : option.id })}
-                className={`flex shrink-0 items-center gap-1.5 border-b-2 py-2.5 text-sm transition-colors focus-visible:-outline-offset-2 ${
-                  on ? "border-fg font-medium text-fg" : "border-transparent text-muted hover:text-fg"
-                }`}
+                className={segment(on)}
               >
                 {option.label}
-                <span className="text-xs tabular-nums text-subtle">{pool.filter((call) => inStatus(call, option.id)).length}</span>
+                <span className={`text-xs tabular-nums ${on ? "text-body" : "text-subtle"}`}>{pool.filter((call) => inStatus(call, option.id)).length}</span>
               </button>
             );
           })}
         </div>
-        <p aria-live="polite" className="pb-2.5 text-[13px] text-muted sm:pb-0">
+        <p aria-live="polite" className="text-sm text-muted">
           {checked > 0 ? `${done} of ${checked} checked are done` : "Nothing checked yet"}
         </p>
       </div>
@@ -223,9 +221,10 @@ export function HistoryList({ days, range, from, to }: { days: HistoryDay[]; ran
               </Link>
             }
             flush
+            still
           >
             {day.calls.length === 0 ? (
-              <p className="px-5 py-4 text-sm text-muted">No budget changes were recommended.</p>
+              <p className="px-4 sm:px-6 py-4 text-sm text-muted">No budget changes were recommended.</p>
             ) : (
               <ul className="divide-y divide-line">
                 {day.calls.map((call) => (
@@ -235,7 +234,7 @@ export function HistoryList({ days, range, from, to }: { days: HistoryDay[]; ran
             )}
           </Card>
         ))}
-        <p className="text-xs leading-relaxed text-subtle">
+        <p className="text-xs text-subtle">
           Each recommendation is checked against Meta in the next brief. Waiting means that brief has not run yet. Dates follow the ad
           account&apos;s timezone.
         </p>

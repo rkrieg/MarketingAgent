@@ -11,7 +11,7 @@ import { activeLessons, removedLessons } from "@/lib/learning/lessons";
 import { canEditRules } from "@/lib/users";
 import { currentUser } from "../current-user";
 import { longDay } from "../format";
-import { Badge, Callout, Card, PageHeader, primaryButton, StatusIcon } from "../ui";
+import { Badge, Callout, Card, PageHeader, smallPrimaryButton, StatusIcon } from "../ui";
 import { Widget } from "../widget";
 import { LearnFrom } from "./learn-from";
 import { LearningStatus } from "./learning-status";
@@ -147,28 +147,28 @@ async function LessonsBody() {
       <LearningStatus running={learningWhat} startedMinutesAgo={status.running?.minutesAgo ?? 0} last={lastLine} />
 
       {ideas.length > 0 ? (
-        <section className="flex flex-col gap-3 rounded-xl border border-warning-line bg-warning-bg px-5 py-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex min-w-0 gap-3">
-              <StatusIcon kind="alert" className="mt-0.5 text-warning" />
+        <section className="flex flex-col gap-4 rounded-2xl border border-warning-line p-4 text-warning [--tint:var(--warning-bg)] glass-tint sm:px-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex min-w-0 gap-4">
+              <StatusIcon kind="alert" className="mt-1 text-warning" />
               <div className="flex min-w-0 flex-col gap-1">
                 <h2 className="text-sm font-semibold text-warning">
                   {ideas.length === 1 ? "1 thing" : `${ideas.length} things`} Maestro can&apos;t copy until a rule changes
                 </h2>
-                <p className="text-[13px] leading-snug text-body">
+                <p className="text-sm text-body">
                   Seen in the changes and feedback of the last two weeks. The rules win until an admin changes them.
                 </p>
               </div>
             </div>
             {canEdit ? (
-              <Link href="/app/rules" className={`${primaryButton} h-8 shrink-0 px-3 text-[13px]`}>
+              <Link href="/app/rules" className={`${smallPrimaryButton} shrink-0`}>
                 Open Rules
               </Link>
             ) : null}
           </div>
-          <ul className="flex flex-col gap-1.5 pl-7">
+          <ul className="flex flex-col gap-2 pl-8">
             {ideas.map((idea) => (
-              <li key={idea} className="list-disc text-sm leading-relaxed text-fg marker:text-warning [overflow-wrap:anywhere]">
+              <li key={idea} className="list-disc text-sm text-fg marker:text-warning [overflow-wrap:anywhere]">
                 {idea}
               </li>
             ))}
@@ -230,12 +230,12 @@ async function LessonsBody() {
             {recent.length > 0 ? (
               <ul className="divide-y divide-line">
                 {recent.map((row) => (
-                  <li key={row.id} className="flex flex-col gap-1 px-5 py-3">
+                  <li key={row.id} className="flex flex-col gap-1 px-4 sm:px-6 py-4">
                     <span className="flex flex-wrap items-center gap-2 text-sm text-fg">
                       <span aria-hidden>{rating(row)}</span>
                       <span className="min-w-0 [overflow-wrap:anywhere]">{callLine(row.targetName, row.action, row.budgetFrom, row.budgetTo)}</span>
                     </span>
-                    {row.note ? <span className="text-[13px] leading-snug text-body [overflow-wrap:anywhere]">“{row.note}”</span> : null}
+                    {row.note ? <span className="text-sm text-body [overflow-wrap:anywhere]">“{row.note}”</span> : null}
                     <span className="text-xs text-subtle">
                       {who(row)} ·{" "}
                       {row.targetId ? (
@@ -256,7 +256,7 @@ async function LessonsBody() {
             <Widget title="Removed lessons" description="Maestro won't learn these again." facts={<Badge>{removed.length}</Badge>}>
               <ul className="divide-y divide-line">
                 {removed.map((lesson) => (
-                  <li key={lesson.id} className="flex flex-col gap-1 px-5 py-3">
+                  <li key={lesson.id} className="flex flex-col gap-1 px-4 sm:px-6 py-4">
                     <span className="text-sm text-muted line-through decoration-faint [overflow-wrap:anywhere]">{lesson.text}</span>
                     <span className="text-xs text-subtle">
                       Removed by {lesson.removedBy} · {lesson.removedAt ? when(lesson.removedAt) : ""}
@@ -279,7 +279,7 @@ export default function LessonsPage() {
         title="Lessons"
         description="What Maestro learned from what you tell it here, from the budget changes your best people make in Meta, from 👍 and 👎 in the app and Slack, and from what you tell it in Claude. The Rules page sets the numbers. Lessons cover the rest."
       />
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-raised" />}>
+      <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-raised" />}>
         <LessonsBody />
       </Suspense>
     </div>

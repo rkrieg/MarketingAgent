@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { settleClashAction, tellMaestroAboutBrief, tellMaestroAction } from "@/app/actions/feedback";
 import { MicButton, useSpeech } from "../speech";
-import { Badge, Callout, ghostButton, inputClass, primaryButton } from "../ui";
+import { Badge, Callout, ghostButton, inputClass, smallPrimaryButton } from "../ui";
 
 const MAX = 20_000;
 
@@ -45,7 +45,7 @@ export function TellMaestro({
   };
 
   const sendButton = (
-    <button type="submit" disabled={pending || !words.trim()} className={`${primaryButton} h-8 px-3 text-[13px] disabled:opacity-60`}>
+    <button type="submit" disabled={pending || !words.trim()} className={`${smallPrimaryButton} disabled:opacity-60`}>
       {pending ? "Maestro is reading…" : "Send to Maestro"}
     </button>
   );
@@ -61,13 +61,13 @@ export function TellMaestro({
         if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && words.trim()) event.currentTarget.form?.requestSubmit();
       }}
       placeholder={placeholder}
-      className={`${inputClass} h-auto py-2 leading-snug ${compact ? "min-h-9 flex-1 resize-y" : "min-h-28"}`}
+      className={`${inputClass} h-auto py-2 ${compact ? "min-h-10 flex-1 resize-y" : "min-h-28"}`}
     />
   );
 
   return (
     <form
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
         send();
@@ -129,13 +129,13 @@ export function GuidanceList({ items, canEdit }: { items: GuidanceItem[]; canEdi
     <div className="flex flex-col">
       <ul className="divide-y divide-line">
         {items.map((item) => (
-          <li key={item.id} className="flex flex-col gap-2 px-5 py-4">
+          <li key={item.id} className="flex flex-col gap-2 px-4 sm:px-6 py-4">
             <details className="group">
               <summary className="cursor-pointer select-none text-sm text-fg [overflow-wrap:anywhere]">
                 “{item.words.length > 160 ? `${item.words.slice(0, 160)}…` : item.words}”
               </summary>
               {item.words.length > 160 ? (
-                <p className="mt-2 whitespace-pre-wrap border-l border-line pl-3 text-[13px] leading-snug text-body [overflow-wrap:anywhere]">{item.words}</p>
+                <p className="mt-2 whitespace-pre-wrap border-l border-line pl-4 text-sm text-body [overflow-wrap:anywhere]">{item.words}</p>
               ) : null}
             </details>
             <span className="flex flex-wrap items-center gap-2 text-xs text-subtle">
@@ -145,10 +145,10 @@ export function GuidanceList({ items, canEdit }: { items: GuidanceItem[]; canEdi
               {item.updated ? <Badge tone="accent">{item.updated} updated</Badge> : null}
               <span>{item.meta}</span>
             </span>
-            {item.reply ? <p className="text-[13px] leading-snug text-muted [overflow-wrap:anywhere]">{item.reply}</p> : null}
+            {item.reply ? <p className="text-sm text-muted [overflow-wrap:anywhere]">{item.reply}</p> : null}
             {item.clashes.map((clash, index) => (
-              <div key={index} className="flex flex-col gap-2 rounded-lg border border-line bg-raised px-3 py-2.5">
-                <p className="text-[13px] leading-snug text-fg [overflow-wrap:anywhere]">
+              <div key={index} className="flex flex-col gap-2 rounded-lg border border-line bg-raised px-4 py-2">
+                <p className="text-sm text-fg [overflow-wrap:anywhere]">
                   <span className="font-medium">This clashes with what you said before. </span>
                   {clash.text}
                 </p>
@@ -156,7 +156,7 @@ export function GuidanceList({ items, canEdit }: { items: GuidanceItem[]; canEdi
                   <span className="text-xs text-subtle">{clash.resolved === "new" ? "You went with the new one." : "You kept what you had."}</span>
                 ) : canEdit ? (
                   <span className="flex flex-wrap gap-2">
-                    <button type="button" disabled={pending} onClick={() => settle(item.id, index, "new")} className={`${primaryButton} h-7 px-2.5 text-xs disabled:opacity-60`}>
+                    <button type="button" disabled={pending} onClick={() => settle(item.id, index, "new")} className={`${smallPrimaryButton} disabled:opacity-60`}>
                       Use the new one
                     </button>
                     <button type="button" disabled={pending} onClick={() => settle(item.id, index, "old")} className={ghostButton}>
@@ -173,7 +173,7 @@ export function GuidanceList({ items, canEdit }: { items: GuidanceItem[]; canEdi
         ))}
       </ul>
       {message ? (
-        <div className="px-5 pb-4">
+        <div className="px-4 sm:px-6 pb-4">
           <Callout tone="critical" title={message} />
         </div>
       ) : null}

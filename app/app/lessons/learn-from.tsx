@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { readChangesNow, saveLearnFrom } from "@/app/actions/feedback";
-import { Callout, ghostButton, primaryButton } from "../ui";
+import { Callout, ghostButton, smallPrimaryButton } from "../ui";
 
 export type Person = { name: string; changes: number };
 
@@ -59,7 +59,7 @@ export function LearnFrom({ people, picked, canEdit }: { people: Person[]; picke
 
   if (people.length === 0) {
     return (
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         <p className="text-sm text-muted">No changes read yet. The next morning brief reads the last 90 days from Meta.</p>
         {readButton ? <span>{readButton}</span> : null}
         {message ? <Callout tone={message.tone} title={message.text} /> : null}
@@ -68,11 +68,11 @@ export function LearnFrom({ people, picked, canEdit }: { people: Person[]; picke
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <ul className="flex flex-col gap-2">
         {people.map((person) => (
           <li key={person.name}>
-            <label className={`flex items-center gap-3 text-sm ${canEdit ? "cursor-pointer" : ""}`}>
+            <label className={`flex items-center gap-4 text-sm ${canEdit ? "cursor-pointer" : ""}`}>
               <input
                 type="checkbox"
                 checked={chosen.has(person.name)}
@@ -90,7 +90,7 @@ export function LearnFrom({ people, picked, canEdit }: { people: Person[]; picke
       </ul>
       {canEdit ? (
         <span className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={save} disabled={pending || !changed} className={`${primaryButton} h-8 px-3 text-[13px] disabled:opacity-60`}>
+          <button type="button" onClick={save} disabled={pending || !changed} className={`${smallPrimaryButton} disabled:opacity-60`}>
             Save
           </button>
           {readButton}

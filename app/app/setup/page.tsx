@@ -56,13 +56,13 @@ async function Setup() {
             >
               <ul className="divide-y divide-line">
                 {rows.map((row) => (
-                  <li key={row.key} className="flex items-start gap-3 px-5 py-3">
+                  <li key={row.key} className="flex items-start gap-4 px-4 sm:px-6 py-4">
                     <StatusIcon
                       kind={row.set ? "check" : row.optional ? "info" : "alert"}
-                      className={`mt-0.5 ${row.set ? "text-good" : row.optional ? "text-subtle" : "text-warning"}`}
+                      className={`mt-1 ${row.set ? "text-good" : row.optional ? "text-subtle" : "text-warning"}`}
                     />
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="font-mono text-[13px] text-fg">{row.key}</span>
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <span className="font-mono text-sm text-fg">{row.key}</span>
                       <span className="text-xs text-subtle">{row.hint}</span>
                     </div>
                     <span className={`text-xs ${row.set ? "text-good" : row.optional ? "text-subtle" : "text-warning"}`}>
@@ -81,7 +81,7 @@ async function Setup() {
 
 export default function SetupPage() {
   return (
-    <Suspense fallback={<div className="h-64 animate-pulse rounded-xl bg-raised" />}>
+    <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-raised" />}>
       <Setup />
     </Suspense>
   );

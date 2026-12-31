@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 
 const icons = {
   brief: "M3 3.5h10M3 8h10M3 12.5h6",
@@ -17,17 +18,29 @@ export type NavItem = { href: string; label: string; icon: keyof typeof icons };
 
 export function Nav({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
+  const nav = useRef<HTMLElement>(null);
+
+  // On a phone the row scrolls sideways. Keep the open page in sight. Moves only the row, never the page.
+  useEffect(() => {
+    const row = nav.current;
+    const open = row?.querySelector("[aria-current]");
+    if (!row || !open) return;
+    const a = row.getBoundingClientRect();
+    const b = open.getBoundingClientRect();
+    if (b.left < a.left || b.right > a.right) row.scrollLeft += b.left - a.left - (a.width - b.width) / 2;
+  }, [pathname]);
 
   return (
-    <nav className="flex gap-1 md:flex-col">
+    <nav ref={nav} className="flex gap-1 overflow-x-auto [scrollbar-width:none] md:flex-col md:overflow-visible">
       {items.map((item) => {
         const active = item.href === "/app" ? pathname === "/app" : pathname.startsWith(item.href);
         return (
           <Link
             key={item.href}
             href={item.href}
-            className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition ${
-              active ? "bg-raised font-medium text-fg" : "text-muted hover:bg-raised hover:text-fg"
+            aria-current={active ? "page" : undefined}
+            className={`flex h-10 shrink-0 items-center gap-2 rounded-lg px-4 text-sm transition focus-visible:-outline-offset-2 ${
+              active ? "bg-thumb font-medium text-fg shadow-[0_2px_8px_var(--glass-shadow)]" : "text-muted hover:bg-raised hover:text-fg"
             }`}
           >
             <svg viewBox="0 0 16 16" aria-hidden className="hidden size-4 shrink-0 sm:block">

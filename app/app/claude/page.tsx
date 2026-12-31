@@ -36,7 +36,7 @@ async function ClaudeBody() {
     meta: `Made ${when(key.createdAt)} · ${key.lastUsedAt ? `Last used ${when(key.lastUsedAt)}` : "Not used yet"}`,
   }));
 
-  const step = "flex gap-3 text-sm text-body";
+  const step = "flex gap-4 text-sm text-body";
   const num = "grid size-6 shrink-0 place-items-center rounded-full bg-raised text-xs font-semibold text-fg";
 
   return (
@@ -64,7 +64,7 @@ async function ClaudeBody() {
                 Name it <b className="font-medium text-fg">Maestro</b> and paste this address, then click <b className="font-medium text-fg">Continue</b>:
               </span>
               <span className="flex flex-wrap items-center gap-2">
-                <code className="rounded-lg border border-line-strong bg-field px-3 py-1.5 font-mono text-[13px] text-fg [overflow-wrap:anywhere]">{url}</code>
+                <code className="rounded-lg border border-line-strong bg-field px-4 py-2 font-mono text-sm text-fg [overflow-wrap:anywhere]">{url}</code>
                 <CopyButton value={url} label="Copy address" />
               </span>
             </span>
@@ -89,7 +89,7 @@ async function ClaudeBody() {
       <Card title="Things to say" description="Talk normally. Agree or disagree with a call, or say how you want things done from now on, and Claude passes your words to Maestro. It saves them word for word, turns them into lessons, and asks you when something clashes with what it already learned.">
         <ul className="flex flex-col gap-2">
           {examples.map((example) => (
-            <li key={example} className="rounded-lg bg-raised px-3 py-2 text-sm text-body">
+            <li key={example} className="rounded-lg bg-raised px-4 py-2 text-sm text-body">
               “{example}”
             </li>
           ))}
@@ -107,7 +107,7 @@ export default function ClaudePage() {
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <PageHeader title="Claude" description="Use Maestro inside your own Claude chat: read the brief, compare, and give feedback by talking." />
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-raised" />}>
+      <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-raised" />}>
         <ClaudeBody />
       </Suspense>
     </div>

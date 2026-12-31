@@ -14,7 +14,7 @@ export const actionMeta = {
 export function CallChip({ rec }: { rec: Recommendation }) {
   const style = actionMeta[rec.action];
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-1 text-xs font-semibold ${style.chip}`}>
+    <span className={`inline-flex items-center gap-2 whitespace-nowrap rounded-lg border px-2 py-1 text-xs font-semibold ${style.chip}`}>
       <span aria-hidden>{style.arrow}</span>
       {style.label}
       {rec.action !== "kill" ? (

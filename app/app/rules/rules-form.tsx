@@ -69,23 +69,23 @@ function Fields({ saved, basedOn, canEdit, message, setMessage }: FormProps & { 
   const row = (key: RuleKey, sentence: ReactNode, hint: string) => {
     const isDefault = rules[key] === defaultRules[key];
     return (
-      <div className="flex flex-col gap-1.5 px-5 py-4">
+      <div className="flex flex-col gap-2 px-4 sm:px-6 py-4">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1.5 text-sm text-fg">{sentence}</div>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-2 text-sm text-fg">{sentence}</div>
           <Badge tone={ruleInfo[key].source === "renny" ? "neutral" : "accent"}>
             {ruleInfo[key].source === "renny" ? "Renny's rule" : "Maestro's default"}
           </Badge>
         </div>
-        <p id={`${key}-hint`} className="max-w-xl text-[13px] leading-snug text-muted">
+        <p id={`${key}-hint`} className="max-w-xl text-sm text-muted">
           {hint}
         </p>
         {errors[key] ? (
-          <p id={`${key}-error`} className="text-[13px] font-medium text-critical">
+          <p id={`${key}-error`} className="text-sm font-medium text-critical">
             {errors[key]}
           </p>
         ) : null}
         {isDefault ? null : (
-          <p className="text-[13px] text-subtle">
+          <p className="text-sm text-subtle">
             Starting rule: {showRule(key, defaultRules[key])}
             {canEdit ? (
               <button
@@ -106,7 +106,7 @@ function Fields({ saved, basedOn, canEdit, message, setMessage }: FormProps & { 
     if (!canEdit) return <strong className="font-semibold tabular-nums">{showRule(key, saved[key])}</strong>;
     const { prefix, suffix } = ruleInfo[key];
     return (
-      <span className="inline-flex items-center gap-1.5">
+      <span className="inline-flex items-center gap-2">
         {prefix}
         <input
           type="text"
@@ -116,7 +116,7 @@ function Fields({ saved, basedOn, canEdit, message, setMessage }: FormProps & { 
           aria-invalid={Boolean(errors[key])}
           value={draft[key]}
           onChange={(event) => set(key, event.target.value)}
-          className={`${inputClass} w-[72px] text-center tabular-nums ${errors[key] ? "border-critical" : ""}`}
+          className={`${inputClass} w-[72px] text-center tabular-nums ${errors[key] ? "border-critical!" : ""}`}
         />
         {suffix === "%" ? "%" : suffix === " days" ? "days" : suffix === "x average" ? "x" : null}
       </span>
@@ -127,9 +127,9 @@ function Fields({ saved, basedOn, canEdit, message, setMessage }: FormProps & { 
     const on = draft[key];
     if (!canEdit) return <span>{label}: <strong className="font-semibold">{on ? "On" : "Off"}</strong></span>;
     return (
-      <button type="button" role="switch" aria-checked={on} aria-describedby={`${key}-hint`} onClick={() => set(key, !on)} className="flex items-center gap-3 text-left">
-        <span aria-hidden className={`flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors ${on ? "bg-good-solid" : "bg-line-strong"}`}>
-          <span className={`size-4 rounded-full bg-white shadow-sm transition-transform ${on ? "translate-x-4" : ""}`} />
+      <button type="button" role="switch" aria-checked={on} aria-describedby={`${key}-hint`} onClick={() => set(key, !on)} className="flex items-center gap-4 text-left">
+        <span aria-hidden className={`flex h-6 w-10 shrink-0 items-center rounded-full p-1 transition-colors ${on ? "bg-good-solid" : "bg-line-strong"}`}>
+          <span className={`size-4 rounded-full bg-white transition-transform ${on ? "translate-x-4" : ""}`} />
         </span>
         {label}
       </button>
@@ -179,7 +179,7 @@ function Fields({ saved, basedOn, canEdit, message, setMessage }: FormProps & { 
       {message ? <Callout tone="critical" title={message} /> : null}
 
       {canEdit && dirty ? (
-        <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line-strong bg-surface px-5 py-3 shadow-lg">
+        <div className="glass-bar sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-4 rounded-2xl px-4 py-4 sm:px-6">
           <span className="text-sm text-body">{plural(changed.length, "unsaved change")}</span>
           <span className="flex items-center gap-2">
             <button

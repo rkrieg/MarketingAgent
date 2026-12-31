@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { primaryButton } from "./app/ui";
 import { ThemeToggle } from "./theme-toggle";
 
 const phases = [
@@ -9,45 +10,45 @@ const phases = [
 
 export default function Home() {
   return (
-    <main className="mx-auto flex min-h-full w-full max-w-5xl flex-1 flex-col px-6 py-8">
+    <main className="mx-auto flex min-h-full w-full max-w-5xl flex-1 flex-col px-4 py-4 md:px-8 md:py-8">
       <header className="flex items-center justify-between">
-        <p className="text-sm font-medium tracking-wide">Maestro</p>
-        <div className="flex items-center gap-3">
+        <p className="text-sm font-semibold">Maestro</p>
+        <div className="flex items-center gap-4">
           <ThemeToggle />
           <Link
             href="/login"
-            className="rounded-full border border-line-strong px-4 py-2 text-sm transition hover:border-subtle"
+            className="glass inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium"
           >
             Sign in
           </Link>
         </div>
       </header>
 
-      <section className="flex flex-1 flex-col justify-center gap-8 py-24">
+      <section className="flex flex-1 flex-col justify-center gap-6 py-24">
         <p className="text-sm text-subtle">Infinity Media</p>
-        <div className="flex max-w-2xl flex-col gap-5">
-          <h1 className="text-balance text-5xl font-semibold tracking-tight sm:text-6xl">
+        <div className="flex max-w-2xl flex-col gap-4">
+          <h1 className="text-balance text-3xl font-semibold tracking-tight">
             The brain that runs the work.
           </h1>
-          <p className="max-w-xl text-lg leading-8 text-muted">
+          <p className="max-w-xl text-xl text-muted">
             Every morning it reads the account and says what should change. The ads stay as they
             are until a person moves them.
           </p>
         </div>
         <Link
           href="/login"
-          className="w-fit rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-on-primary transition hover:bg-primary-hover"
+          className={`${primaryButton} w-fit`}
         >
           Sign in
         </Link>
       </section>
 
-      <ol className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-3">
+      <ol className="grid gap-4 sm:grid-cols-3">
         {phases.map((phase, index) => (
-          <li key={phase.name} className="flex flex-col gap-2 bg-surface p-5">
+          <li key={phase.name} className="glass flex flex-col gap-2 rounded-2xl p-6">
             <p className="text-sm text-subtle">0{index + 1}</p>
-            <p className="font-medium">{phase.name}</p>
-            <p className="text-sm leading-6 text-muted">{phase.text}</p>
+            <p className="text-xl font-semibold tracking-tight">{phase.name}</p>
+            <p className="text-sm text-muted">{phase.text}</p>
           </li>
         ))}
       </ol>

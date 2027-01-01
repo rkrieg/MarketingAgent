@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { shorten, logActivity } from "@/lib/activity";
 import { appUrl } from "@/lib/app-url";
 import { loadBrief } from "@/lib/brief/load";
 import { loadRules, ruleClientId } from "@/lib/brief/rule-store";
@@ -30,6 +31,9 @@ const voterFor = (user: ExtensionUser): Voter => ({ id: user.email, name: user.e
 
 const appUrlFrom = (request: Request) => appUrl(request.headers);
 
+// The extension says which version it is, so old installs can be spotted.
+const extensionVersion = (request: Request) => request.headers.get("x-maestro-extension")?.slice(0, 20) ?? null;
+
 const isUuid = (id: unknown): id is string => typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id);
 const isMetaId = (id: unknown): id is string => typeof id === "string" && /^\d{5,25}$/.test(id);
 
@@ -50,6 +54,10 @@ export async function todayFor(user: ExtensionUser, request: Request) {
   const votes = await feedbackForDay(clientId, day);
   const campaignIds = new Set(brief.campaigns.map((c) => c.id));
   const appUrl = appUrlFrom(request);
+  logActivity(
+    { action: "extension_loaded", source: "extension", user, detail: { briefId: id, day, calls: calls.length, version: extensionVersion(request) } },
+    request.headers,
+  );
 
   return json({
     briefId: id,
@@ -100,6 +108,16 @@ export async function rateFor(user: ExtensionUser, request: Request) {
     await saveVote(call, voter, rating, typeof note === "string" ? note : null);
     after(() => learnSoon(call.clientId));
   }
+  logActivity(
+    {
+      action: rating === null ? "rating_removed" : "call_rated",
+      source: "extension",
+      user,
+      target: call.name,
+      detail: { briefId, targetId, rating, note: typeof note === "string" ? shorten(note) : null, call: call.rec.action },
+    },
+    request.headers,
+  );
   return json({ ok: true });
 }
 
@@ -125,6 +143,16 @@ export async function tellFor(user: ExtensionUser, request: Request) {
     source: "extension",
   });
   const result = row.result as GuidanceResult | null;
+  logActivity(
+    {
+      action: "told_maestro",
+      source: "extension",
+      user,
+      target: "Ads Manager",
+      detail: { briefId: briefId ?? null, guidanceId: row.id, words: shorten(words), callsRated: result?.calls?.length ?? 0, error: row.error ?? null },
+    },
+    request.headers,
+  );
   if (!result) return problem("Your words are saved, but Maestro couldn't read them just now. Try again in a minute.", 502);
   // Ratings and feedback notes go through the usual learning step, a minute later.
   if (result.calls?.length || !canWriteLessons) after(() => learnSoon(clientId));

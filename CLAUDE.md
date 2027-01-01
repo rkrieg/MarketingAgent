@@ -47,6 +47,8 @@ app/globals.css              color tokens, glass and ambient light, the four fon
 app/app/page.tsx             signed-in home
 app/api/cron/brief/route.ts  morning job
 lib/auth.ts                  session cookie
+lib/activity.ts              the activity log: what people do in the app, Claude, the extension and Slack, with IP and device. Saved after the response, kept a year
+app/app/activity             the activity log with filters, super admins only
 lib/app-url.ts               the address put in links (APP_URL in Railway: https://agent.infinitymediala.com)
 lib/periscope                sheet rows
 lib/meta                     read-only Graph calls, including the change history (changes.ts)
@@ -74,7 +76,7 @@ lib/extension                what those routes do, reusing the feedback and Tell
 extension/                   the Chrome extension (Manifest V3, plain JS): tags on the matching rows in Meta Ads Manager, a card on hover, a side panel. Read-only on Meta
 drizzle/                     migrations, applied in order by scripts/migrate.mjs
 scripts/seeds/               setup data, run by scripts/seed.mjs
-lib/db                       users, invites, password_resets, clients, briefs, brief_state, rule_changes, feedback, lessons, api_keys, learn_runs, meta_changes, guidance
+lib/db                       users, invites, password_resets, clients, briefs, brief_state, rule_changes, feedback, lessons, api_keys, learn_runs, meta_changes, guidance, activity
 ```
 
 `/`, `/login`, `/forgot` and `/reset/[token]` are public. A reset link works once, for an hour; only its hash is stored (`password_resets`). `/app` requires a user in the database. `/app/setup` is for super admins only. Super admins invite any role (including super admin). Admins invite members. Admins and super admins change the budget rules; members only read them. You can only remove people below your role; same or higher stays. An invite link is `/invite/[token]`. Cron stays behind `CRON_SECRET`. People are not stored in env vars.

@@ -237,3 +237,37 @@ export const learnRuns = pgTable(
     index("learn_runs_client_started").on(table.clientId, table.startedAt),
   ],
 );
+
+// Everything people do in Maestro, from the app, Claude, the extension and Slack, with where it came from.
+// Kept a year (the morning run deletes older rows). Only super admins see it, on /app/activity.
+// Never holds passwords, keys or cookies.
+export const activity = pgTable(
+  "activity",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    at: timestamp("at", { withTimezone: true }).defaultNow().notNull(),
+    // Empty for people without a Maestro account (Slack clicks, failed sign-ins). The email stays when someone is removed.
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    email: text("email"),
+    action: text("action").notNull(),
+    // web, claude, extension or slack
+    source: text("source").notNull(),
+    // What it was about: a page, a call, a lesson, a person, a Claude tool.
+    target: text("target"),
+    detail: jsonb("detail").$type<Record<string, unknown>>(),
+    ip: text("ip"),
+    userAgent: text("user_agent"),
+    browser: text("browser"),
+    os: text("os"),
+    device: text("device"),
+    // What the browser reports about itself on page views: time zone, languages, screen size.
+    client: jsonb("client").$type<Record<string, unknown>>(),
+    // A few request headers (never cookies or Authorization).
+    headers: jsonb("headers").$type<Record<string, string>>(),
+  },
+  (table) => [
+    index("activity_at").on(table.at),
+    index("activity_user_at").on(table.userId, table.at),
+    index("activity_action_at").on(table.action, table.at),
+  ],
+);

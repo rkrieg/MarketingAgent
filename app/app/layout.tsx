@@ -6,6 +6,7 @@ import { currentUser, roleLabel } from "./current-user";
 import { ThemeToggle } from "@/app/theme-toggle";
 import { Tooltip } from "@/app/tooltip";
 import { Nav, type NavItem } from "./nav";
+import { ActivityBeacon } from "./activity-beacon";
 
 const baseNav: NavItem[] = [
   { href: "/app", label: "Brief", icon: "brief" },
@@ -23,7 +24,10 @@ async function SidebarBody() {
   const user = await currentUser();
   if (!user) redirect("/login");
 
-  const items = user.role === "super_admin" ? [...baseNav, { href: "/app/setup", label: "Setup", icon: "setup" } as const] : baseNav;
+  const items: NavItem[] =
+    user.role === "super_admin"
+      ? [...baseNav, { href: "/app/activity", label: "Activity", icon: "activity" }, { href: "/app/setup", label: "Setup", icon: "setup" }]
+      : baseNav;
 
   return (
     <>
@@ -91,6 +95,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       </aside>
       <main className="min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8">
         <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-8">{children}</div>
+        <Suspense fallback={null}>
+          <ActivityBeacon />
+        </Suspense>
       </main>
     </div>
   );

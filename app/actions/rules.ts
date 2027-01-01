@@ -5,6 +5,7 @@ import { currentUser } from "@/app/app/current-user";
 import { listRuleChanges, ruleClientId, saveRules } from "@/lib/brief/rule-store";
 import { changedRules, defaultRules, rulesSchema, type RuleKey } from "@/lib/brief/rules";
 import { canEditRules } from "@/lib/users";
+import { logWeb } from "@/lib/activity";
 
 export type SaveRulesResult =
   | { ok: true }
@@ -31,8 +32,12 @@ export async function updateRules(input: unknown, basedOn: string | null): Promi
     refresh();
     return { ok: false, message: `${latest?.changedBy ?? "Someone"} just changed the rules, so yours weren't saved. Check the new values and try again.` };
   }
-  if (changedRules(latest?.rules ?? defaultRules, parsed.data).length > 0) {
+  const before = latest?.rules ?? defaultRules;
+  const changed = changedRules(before, parsed.data);
+  if (changed.length > 0) {
     await saveRules(clientId, parsed.data, user.email);
+    const values = Object.fromEntries(changed.map((key) => [key, { from: before[key], to: parsed.data[key] }]));
+    await logWeb({ action: "rules_changed", user, detail: values });
   }
   refresh();
   return { ok: true };

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { appUrl } from "@/lib/app-url";
+import { pruneActivity } from "@/lib/activity";
 import { runBrief } from "@/lib/brief/run";
 import { notifySlack } from "@/lib/slack/notify";
 
@@ -12,6 +13,9 @@ export async function GET(request: Request) {
   if (!secret || header !== `Bearer ${secret}`) {
     return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
   }
+
+  // The activity log keeps a year. A failure here never stops the brief.
+  await pruneActivity().catch((error) => console.error("activity cleanup failed", error));
 
   try {
     const result = await runBrief({ appUrl: appUrl(request.headers) ?? undefined });

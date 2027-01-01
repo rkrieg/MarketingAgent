@@ -12,6 +12,7 @@ import { settleClash, tellMaestro, WORDS_MAX, type GuidanceResult } from "@/lib/
 import { learnNow, learnSoon } from "@/lib/learning/learn";
 import { addLesson, editLesson, LESSON_MAX, removeLesson } from "@/lib/learning/lessons";
 import { canEditRules } from "@/lib/users";
+import { shorten, logWeb } from "@/lib/activity";
 
 export type ActionResult = { ok: true } | { ok: false; message: string };
 
@@ -36,11 +37,17 @@ export async function rateCall(
   if (verdict === null) await removeVote(call, voter);
   else await saveVote(call, voter, verdict, note);
   if (verdict !== null) after(() => learnSoon(call.clientId));
+  await logWeb({
+    action: verdict === null ? "rating_removed" : "call_rated",
+    user,
+    target: call.name,
+    detail: { briefId, targetId, rating: verdict, note: note ? shorten(note) : null, call: call.rec.action },
+  });
   refresh();
   return { ok: true };
 }
 
-type Editor = { error: ActionResult & { ok: false } } | { email: string; clientId: string };
+type Editor = { error: ActionResult & { ok: false } } | { id: string; email: string; clientId: string };
 
 async function lessonEditor(): Promise<Editor> {
   const user = await currentUser();
@@ -48,7 +55,7 @@ async function lessonEditor(): Promise<Editor> {
   if (!canEditRules(user.role)) return { error: { ok: false, message: "Only admins can change lessons." } };
   const clientId = await ruleClientId();
   if (!clientId) return { error: { ok: false, message: "Lessons can be added after the first daily brief." } };
-  return { email: user.email, clientId };
+  return { id: user.id, email: user.email, clientId };
 }
 
 const isId = (id: unknown) => typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id);
@@ -66,6 +73,7 @@ export async function createLesson(text: string): Promise<ActionResult> {
   const problem = checkText(text);
   if (problem) return { ok: false, message: problem };
   await addLesson(who.clientId, { text, source: "person", createdBy: who.email });
+  await logWeb({ action: "lesson_added", user: who, target: shorten(text.trim(), 200) as string });
   refresh();
   return { ok: true };
 }
@@ -77,6 +85,7 @@ export async function updateLesson(id: string, text: string): Promise<ActionResu
   if (problem) return { ok: false, message: problem };
   if (!isId(id)) return { ok: false, message: "That lesson can't be found." };
   const done = await editLesson(who.clientId, id, text, who.email);
+  if (done) await logWeb({ action: "lesson_edited", user: who, target: shorten(text.trim(), 200) as string, detail: { lessonId: id } });
   refresh();
   return done ? { ok: true } : { ok: false, message: "That lesson was removed by someone else." };
 }
@@ -86,6 +95,7 @@ export async function deleteLesson(id: string): Promise<ActionResult> {
   if ("error" in who) return who.error;
   if (!isId(id)) return { ok: false, message: "That lesson can't be found." };
   await removeLesson(who.clientId, id, who.email);
+  await logWeb({ action: "lesson_removed", user: who, target: id });
   refresh();
   return { ok: true };
 }
@@ -98,6 +108,7 @@ export async function saveLearnFrom(names: string[]): Promise<ActionResult> {
   const known = new Set((await changeActors(who.clientId)).map((a) => a.actor));
   const picked = names.filter((name) => known.has(name));
   await setLearnFrom(who.clientId, picked);
+  await logWeb({ action: "learn_from_changed", user: who, detail: { people: picked } });
   // Their changes are new to Maestro now. Learn from them in the background.
   if (picked.length > 0) {
     const clientId = who.clientId;
@@ -120,6 +131,7 @@ export async function tellMaestroAction(words: string): Promise<TellResult> {
   if (!text) return { ok: false, message: "Write or say something first." };
   if (text.length > WORDS_MAX) return { ok: false, message: `Keep it under ${WORDS_MAX.toLocaleString("en-US")} characters, or send it in parts.` };
   const row = await tellMaestro(who.clientId, who.email, text, await loadRules(who.clientId));
+  await logWeb({ action: "told_maestro", user: who, target: "Lessons page", detail: { guidanceId: row.id, words: shorten(text), error: row.error ?? null } });
   refresh();
   if (row.error) return { ok: false, message: "Your words are saved, but Maestro couldn't read them just now. Try again in a minute." };
   return { ok: true, reply: (row.result as GuidanceResult | null)?.reply };
@@ -132,6 +144,7 @@ export async function settleClashAction(id: string, index: number, choice: "new"
     return { ok: false, message: "That can't be found any more." };
   }
   const result = await settleClash(who.clientId, id, index, choice, who.email);
+  if (result.ok) await logWeb({ action: "clash_settled", user: who, detail: { guidanceId: id, index, kept: choice } });
   refresh();
   return result;
 }
@@ -143,6 +156,7 @@ export async function readChangesNow(): Promise<ActionResult & { added?: number 
   try {
     const [sheet, timezone] = await Promise.all([readPeriscope(), accountTimezone(who.clientId)]);
     const added = await syncMetaChanges(who.clientId, timezone ?? "America/Los_Angeles", sheet);
+    await logWeb({ action: "meta_changes_read", user: who, detail: { added } });
     refresh();
     return { ok: true, added };
   } catch (error) {
@@ -171,6 +185,12 @@ export async function tellMaestroAboutBrief(briefId: string, words: string): Pro
     canWriteLessons: canEditRules(user.role),
   });
   const result = row.result as GuidanceResult | null;
+  await logWeb({
+    action: "told_maestro",
+    user,
+    target: "Brief",
+    detail: { briefId, guidanceId: row.id, words: shorten(text), callsRated: result?.calls?.length ?? 0, error: row.error ?? null },
+  });
   // Ratings and notes feed the usual learning step, a minute later.
   if (result && (result.calls?.length || !canEditRules(user.role))) after(() => learnSoon(clientId));
   refresh();

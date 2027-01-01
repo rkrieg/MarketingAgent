@@ -21,7 +21,7 @@ async function api(path, init = {}) {
   try {
     response = await fetch(url + path, {
       ...init,
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "X-Maestro-Extension": chrome.runtime.getManifest().version },
     });
   } catch {
     return { error: "Can't reach Maestro. Check your connection." };

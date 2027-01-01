@@ -66,6 +66,13 @@ Read-only. Recommendations stay in the brief. This job does not edit Meta.
 - It talks only to Maestro: `GET /api/ext/today`, `POST /api/ext/rate`, `POST /api/ext/tell`, with the same personal key as the Claude connector (`Authorization: Bearer`). Calls go through the extension's background worker, so the page never sees the key.
 - Read-only. It reads the page and draws on top of it. It never clicks, types into, or changes anything in Meta. Filling in a change for Renny to publish is the Assistant step, later, and needs its own plan first.
 
+## Activity log
+
+- Added Jan 2 at Hunbal's request, so there's a record to look back on. Everything people do is saved in `activity`: sign-ins (including failed ones), sign-outs, invites, removals, password resets, personal keys, pages opened, 👍 / 👎, Tell Maestro, lessons, rules, and each Maestro tool used in Claude, the extension and Slack.
+- Each entry keeps who, when, where it came from (app, Claude, extension, Slack), the IP address as Railway's edge saw it, browser, system and device, the raw User-Agent and a few headers. It never keeps cookies, keys or passwords. Page views also keep what the browser says: time zone, languages and screen size. Railway sends no country or city.
+- Saving happens after the response and a failure is only logged, so it never slows or breaks what the person did. Long text is cut short; the full words stay in `feedback` and `guidance`.
+- Only super admins see it, on `/app/activity`. Entries older than a year are deleted by the morning job.
+
 ## Stack
 
 | Piece | Choice |

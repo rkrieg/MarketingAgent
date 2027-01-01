@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Maestro for Ads Manager",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Shows Maestro's budget calls on the matching campaigns and ad sets in Meta Ads Manager. Read-only: it never changes anything in Meta.",
   "permissions": ["storage", "sidePanel"],
   "host_permissions": [

@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { logActivity, shorten } from "@/lib/activity";
 import { appUrl } from "@/lib/app-url";
 import { callLine as line, findCall, saveVote, type RatedCall, type Verdict, type Voter } from "@/lib/learning/feedback";
 import { learnSoon } from "@/lib/learning/learn";
@@ -103,6 +104,15 @@ export async function POST(request: Request) {
     if (!briefId || !targetId) return ok();
     const voter = voterOf(payload.user);
     const responseUrl = payload.response_url;
+    logActivity(
+      {
+        action: "call_rated",
+        source: "slack",
+        target: lineAbove(payload.message?.blocks, action.block_id),
+        detail: { slack: { id: payload.user.id, name: voter.name }, briefId, targetId, rating: action.action_id === "feedback_up" ? "up" : "down" },
+      },
+      request.headers,
+    );
 
     if (action.action_id === "feedback_up") {
       after(() => record(briefId, targetId, voter, "up", null, responseUrl, (call) => `Saved 👍 for ${callLine(call)}. Thanks.`));
@@ -130,6 +140,15 @@ export async function POST(request: Request) {
     }
     const note = payload.view.state.values[NOTE_BLOCK]?.[NOTE_ACTION]?.value ?? null;
     const voter = voterOf(payload.user);
+    logActivity(
+      {
+        action: "call_rated",
+        source: "slack",
+        target: context.targetId,
+        detail: { slack: { id: payload.user.id, name: voter.name }, briefId: context.briefId, targetId: context.targetId, rating: "down", note: note ? shorten(note) : null },
+      },
+      request.headers,
+    );
     after(() =>
       record(context.briefId, context.targetId, voter, "down", note, context.responseUrl || undefined, (call) =>
         note?.trim()

@@ -57,6 +57,15 @@ Read-only. Recommendations stay in the brief. This job does not edit Meta.
 - Each person makes a personal key on `/app/claude`. Claude sends it as `Authorization: Bearer`. Only its hash is stored. Feedback is saved under that person.
 - Tools: `get_brief` (latest or by date), `get_lessons` (lessons, rule ideas, budget rules, recent feedback), `give_feedback` (on one call, or a general note), `teach_maestro` (the person's own words, read like the Tell Maestro box: lessons, ratings on calls they mention, clashes; saved word for word with source `claude`), `settle_clash` (admins pick the new or the old lesson). It reads Maestro's data only. No Meta writes.
 
+## Maestro in Ads Manager (Chrome extension)
+
+- Agreed with Renny on Dec 31 as the step after the Advisor and learning. It lives in `extension/`, plain JavaScript (Manifest V3), no build step and no store of its own.
+- In Meta Ads Manager, only the campaigns and ad sets with a call in today's brief get a small tag ("Trim to $120"). Everything else looks the same. Hovering shows why, what should happen, and 👍 / 👎 with a note. Ads have no budget, so they get no tag.
+- Rows are matched by Meta ID. Ads Manager puts each row's ID in its own attributes (`table_row:<id>`; inside the page Meta calls campaigns `CAMPAIGN_GROUP` and ad sets `CAMPAIGN`). The table only draws rows on screen, so the page is checked again as it changes.
+- A side panel lists today's calls with 👍 / 👎 and has a box to tell Maestro things in the person's own words, read like the box on the brief (ratings on calls they mention, lessons from admins, clashes). Saved with source `extension`.
+- It talks only to Maestro: `GET /api/ext/today`, `POST /api/ext/rate`, `POST /api/ext/tell`, with the same personal key as the Claude connector (`Authorization: Bearer`). Calls go through the extension's background worker, so the page never sees the key.
+- Read-only. It reads the page and draws on top of it. It never clicks, types into, or changes anything in Meta. Filling in a change for Renny to publish is the Assistant step, later, and needs its own plan first.
+
 ## Stack
 
 | Piece | Choice |
@@ -71,6 +80,7 @@ Read-only. Recommendations stay in the brief. This job does not edit Meta.
 | Alerts | Slack incoming webhook |
 | Feedback in Slack | Slack app Interactivity posts clicks to `POST /api/slack/interact`, checked with the signing secret. The bot token opens the note box. |
 | Maestro in Claude | Remote MCP server at `/api/mcp` with `@modelcontextprotocol/server`, personal keys from `/app/claude` |
+| Maestro in Ads Manager | Chrome extension in `extension/` (Manifest V3, plain JS), `/api/ext/*` with the same personal keys |
 | Deploy | Railway |
 
 ## Build order

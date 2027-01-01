@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Maestro</title>
+    <link rel="stylesheet" href="sidepanel.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand"><span class="m">M</span> Maestro</div>
+      <div class="tools">
+        <button id="refresh" class="icon" title="Load again">↻</button>
+        <button id="gear" class="icon" title="Settings">⚙</button>
+      </div>
+    </header>
+
+    <section id="setup" hidden>
+      <h2>Connect to Maestro</h2>
+      <p>Paste your Maestro key. Make one in Maestro on the <b>Claude</b> page, under personal keys. The same key works for Claude and for this extension.</p>
+      <label for="key">Maestro key</label>
+      <input id="key" type="password" autocomplete="off" placeholder="maestro_…" />
+      <details>
+        <summary>Maestro address</summary>
+        <input id="url" type="url" placeholder="https://marketingagent-production-14548650.up.railway.app" />
+      </details>
+      <div class="row">
+        <button id="save" class="primary">Save</button>
+        <button id="cancel" class="ghost" hidden>Cancel</button>
+      </div>
+      <p id="setup-status" class="status"></p>
+    </section>
+
+    <main id="main" hidden>
+      <p id="title" class="title"></p>
+      <p id="onpage" class="onpage"></p>
+      <div id="calls"></div>
+
+      <section class="tell">
+        <h2>Tell Maestro</h2>
+        <p class="hint">Say what you think of today's calls, or how you want budgets handled from now on. Your words are saved as you wrote them.</p>
+        <textarea id="words" rows="4" maxlength="20000" placeholder="e.g. Agree on the iOS trim. Don't raise ad sets that are still learning."></textarea>
+        <div class="row">
+          <button id="send" class="primary">Send to Maestro</button>
+        </div>
+        <p id="reply" class="reply"></p>
+      </section>
+
+      <p class="fine">Read-only. Maestro never changes anything in Meta. <a id="brief-link" target="_blank" rel="noopener">Open the brief</a></p>
+    </main>
+
+    <p id="error" class="error" hidden></p>
+
+    <script src="shared.js"></script>
+    <script src="sidepanel.js"></script>
+  </body>
+</html>

@@ -14,6 +14,7 @@ The morning job replaces Renny's Claude chat. It is read-only. It never writes t
 - Meta Marketing API, read-only (`lib/meta`)
 - Slack incoming webhook (`lib/slack`), plus Interactivity for the 👍 / 👎 buttons (`POST /api/slack/interact`, signing secret checked)
 - Maestro connector for Claude: remote MCP at `/api/mcp` (`lib/connector`, `@modelcontextprotocol/server`), personal keys from `/app/claude`
+- Chrome extension for Meta Ads Manager in `extension/` (see `PLAN.md`), talking to `/api/ext/*` with the same keys. It never clicks or changes anything in Meta
 - Railway app + Postgres. Cron calls `GET /api/cron/brief` with `Authorization: Bearer $CRON_SECRET`
 
 Do not add Python, LangChain, a second frontend, or a queue unless `PLAN.md` is updated first. Parse the sheet through the Sheets API.
@@ -66,7 +67,10 @@ lib/learning/changes.ts      Meta changes with that morning's numbers; habits of
 lib/learning/guidance.ts     guidelines told in a person's own words: saved word for word, turned into lessons, clashes flagged; on the brief, reactions to its calls become 👍 / 👎
 app/api/mcp                  Maestro connector for Claude (key checked here)
 lib/connector                connector tools (get_brief, get_lessons, give_feedback, teach_maestro, settle_clash) and personal keys
-app/app/claude               setup steps and personal keys for the connector
+app/app/claude               setup steps and personal keys for the connector (the Chrome extension uses the same keys)
+app/api/ext                  the Chrome extension's API: today's calls by Meta ID, 👍 / 👎, and the person's own words (key checked in lib/extension)
+lib/extension                what those routes do, reusing the feedback and Tell Maestro code
+extension/                   the Chrome extension (Manifest V3, plain JS): tags on the matching rows in Meta Ads Manager, a card on hover, a side panel. Read-only on Meta
 drizzle/                     migrations, applied in order by scripts/migrate.mjs
 scripts/seeds/               setup data, run by scripts/seed.mjs
 lib/db                       users, invites, password_resets, clients, briefs, brief_state, rule_changes, feedback, lessons, api_keys, learn_runs, meta_changes, guidance

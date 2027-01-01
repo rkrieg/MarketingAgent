@@ -3,12 +3,13 @@ import { changeLine, changesByIds, learnFromList } from "@/lib/learning/changes"
 import { after } from "next/server";
 import { z } from "zod";
 import { addDays, dayIn } from "@/lib/brief/dates";
-import { listBriefDays, loadDayCalls, type HistoryCall } from "@/lib/brief/history";
+import type { HistoryCall } from "@/lib/brief/history";
+import { loadBrief } from "@/lib/brief/load";
 import { readableName } from "@/lib/brief/names";
 import { ruleInfo, ruleKeys, showRule } from "@/lib/brief/rules";
 import { loadRules, ruleClientId } from "@/lib/brief/rule-store";
 import type { Brief, Checks, Kpi } from "@/lib/brief/schema";
-import { accountTimezone, briefById } from "@/lib/brief/store";
+import { accountTimezone } from "@/lib/brief/store";
 import {
   callLine,
   feedbackByIds,
@@ -147,19 +148,6 @@ function briefOut(brief: Brief, briefDay: string, calls: HistoryCall[], votes: F
   };
 }
 
-async function loadBrief(date: string | undefined) {
-  const days = await listBriefDays();
-  if (days.length === 0) return { error: "There is no brief yet. Maestro saves one every morning." } as const;
-  const chosen = date ? days.find((d) => d.day === date) : days[0];
-  if (!chosen) {
-    const recent = days.slice(0, 10).map((d) => d.day).join(", ");
-    return { error: `There is no brief for ${date}. Recent briefs: ${recent}.` } as const;
-  }
-  const [row, dayCalls] = await Promise.all([briefById(chosen.id), loadDayCalls(chosen.day)]);
-  if (!row?.brief) return { error: `The brief for ${chosen.day} was saved in an older format and can't be read.` } as const;
-  return { id: chosen.id, day: chosen.day, clientId: row.clientId, brief: row.brief, calls: dayCalls.calls } as const;
-}
-
 const clashId = (row: GuidanceRow, index: number) => `${row.id}:${index}`;
 
 function openClashes(rows: GuidanceRow[]) {
@@ -241,7 +229,7 @@ export function buildServer(user: ConnectorUser, appUrl: string | null) {
         recentlyTold: told.slice(0, 10).map((row) => ({
           day: row.createdAt.toISOString().slice(0, 10),
           by: row.by,
-          where: row.source === "claude" ? "Claude" : "Maestro app",
+          where: row.source === "claude" ? "Claude" : row.source === "extension" ? "Chrome extension" : "Maestro app",
           words: row.words.length > 600 ? `${row.words.slice(0, 600)}…` : row.words,
           maestroReplied: (row.result as GuidanceResult | null)?.reply ?? null,
         })),

@@ -79,7 +79,7 @@ export type TellOptions = {
   // Admins write lessons straight away. Others' general guidance is saved as a note, and the learning step decides.
   canWriteLessons?: boolean;
   // Where the words were told.
-  source?: "app" | "claude";
+  source?: "app" | "claude" | "extension";
 };
 
 export async function tellMaestro(clientId: string, by: string, words: string, rules: Rules, options: TellOptions = {}): Promise<GuidanceRow> {

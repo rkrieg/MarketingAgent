@@ -10,7 +10,7 @@ import { briefSchema, type Recommendation } from "@/lib/brief/schema";
 // The learning step reads them a minute later, and again before the morning brief.
 
 export type Verdict = "up" | "down";
-export type Voter = { id: string; name: string; source: "app" | "slack" | "claude" };
+export type Voter = { id: string; name: string; source: "app" | "slack" | "claude" | "extension" };
 
 export type FeedbackRow = typeof feedback.$inferSelect;
 
@@ -156,5 +156,7 @@ export async function lastFeedbackAt(clientId: string) {
 /** Who gave a piece of feedback, for people to read. App and Claude votes carry an email. */
 export function voterLabel(row: Pick<FeedbackRow, "source" | "voterName">) {
   const name = row.source === "slack" ? row.voterName : row.voterName.split("@")[0];
-  return row.source === "slack" ? `${name} in Slack` : row.source === "claude" ? `${name} in Claude` : name;
+  if (row.source === "slack") return `${name} in Slack`;
+  if (row.source === "claude") return `${name} in Claude`;
+  return row.source === "extension" ? `${name} in Ads Manager` : name;
 }

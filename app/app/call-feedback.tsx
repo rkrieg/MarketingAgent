@@ -149,7 +149,7 @@ export function CallFeedback({
             <li key={i} className="text-xs text-muted [overflow-wrap:anywhere]">
               <span aria-hidden>{n.verdict === "up" ? "👍" : "👎"} </span>
               <span className="font-medium text-body">{n.name}</span>
-              {n.source === "slack" ? " in Slack" : n.source === "claude" ? " in Claude" : ""}: “{n.note}”
+              {n.source === "slack" ? " in Slack" : n.source === "claude" ? " in Claude" : n.source === "extension" ? " in Ads Manager" : ""}: “{n.note}”
             </li>
           ))}
         </ul>

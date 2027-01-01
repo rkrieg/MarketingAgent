@@ -89,7 +89,7 @@ async function ClaudeBody() {
         </ol>
       </Card>
 
-      <Card title="Your keys" description="Each key works only for you. Feedback and lessons you give in Claude are saved under your name. Remove a key to stop it working." flush>
+      <Card title="Your keys" description="Each key works only for you. Feedback and lessons you give in Claude are saved under your name. The same key also connects the Maestro Chrome extension. Remove a key to stop it working." flush>
         <Keys keys={keys} />
       </Card>
       </div>

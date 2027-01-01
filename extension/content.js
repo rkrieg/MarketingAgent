@@ -133,7 +133,10 @@
       mark.pill.style.display = mark.stripe.style.display = show ? "" : "none";
       if (!show) continue;
       const right = Math.min(r.right, innerWidth);
-      mark.pill.style.top = `${r.top + r.height / 2 - 11}px`;
+      // Meta puts the name in the top half of a row, so the tag sits in the empty bottom half and never covers it.
+      // Rows too short for that get the tag in the middle.
+      const h = mark.pill.offsetHeight || 18;
+      mark.pill.style.top = `${r.height >= 40 ? r.bottom - h - 3 : r.top + (r.height - h) / 2}px`;
       mark.pill.style.left = `${Math.max(r.left, right - mark.pill.offsetWidth - 8)}px`;
       mark.stripe.style.top = `${r.top + 4}px`;
       mark.stripe.style.height = `${r.height - 8}px`;
@@ -347,13 +350,13 @@
       .pill, .stripe, .card { position: fixed; pointer-events: auto; }
       .stripe { width: 3px; border-radius: 3px; pointer-events: none; }
       .pill {
-        display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px 0 3px;
-        border-radius: 11px; border: 1px solid; font-family: inherit; font-size: 12px; font-weight: 600; line-height: 1;
+        display: inline-flex; align-items: center; gap: 5px; height: 18px; padding: 0 7px 0 2px;
+        border-radius: 9px; border: 1px solid; font-family: inherit; font-size: 11px; font-weight: 600; line-height: 1;
         cursor: pointer; white-space: nowrap; box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
       }
       .pill .m {
-        display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 8px;
-        background: #12131c; color: #fff; font-size: 10px; font-weight: 700;
+        display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 7px;
+        background: #12131c; color: #fff; font-size: 9px; font-weight: 700;
       }
       .pill .mine { font-size: 11px; }
       .raise { color: #04603f; } .trim { color: #863c05; } .kill { color: #a51717; }

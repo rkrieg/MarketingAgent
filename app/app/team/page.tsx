@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { appUrl } from "@/lib/app-url";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { invite, removeTeamMember, revokeInvite } from "@/app/actions/auth";
@@ -24,10 +25,8 @@ async function Team({ searchParams }: { searchParams: Promise<{ error?: string; 
   const query = await searchParams;
   const inviteRoles = rolesYouCanInvite(user.role);
   const [team, openInvites] = await Promise.all([listTeam(), listOpenInvites()]);
-  const headerStore = await headers();
-  const host = headerStore.get("x-forwarded-host") ?? headerStore.get("host");
-  const proto = headerStore.get("x-forwarded-proto") ?? "http";
-  const linkFor = (token: string) => `${proto}://${host}/invite/${token}`;
+  const origin = appUrl(await headers()) ?? "";
+  const linkFor = (token: string) => `${origin}/invite/${token}`;
 
   return (
     <>

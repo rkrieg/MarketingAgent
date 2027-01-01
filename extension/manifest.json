@@ -1,13 +1,13 @@
 {
   "manifest_version": 3,
   "name": "Maestro for Ads Manager",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Shows Maestro's budget calls on the matching campaigns and ad sets in Meta Ads Manager. Read-only: it never changes anything in Meta.",
   "permissions": ["storage", "sidePanel"],
   "host_permissions": [
     "https://adsmanager.facebook.com/*",
     "https://business.facebook.com/adsmanager/*",
-    "https://marketingagent-production-14548650.up.railway.app/*",
+    "https://agent.infinitymediala.com/*",
     "http://localhost:3000/*"
   ],
   "background": { "service_worker": "background.js" },

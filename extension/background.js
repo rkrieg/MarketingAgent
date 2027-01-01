@@ -1,6 +1,8 @@
 // Talks to Maestro for the content script and the side panel. Only Maestro's own API is called: nothing here touches Meta.
 
-const DEFAULT_URL = "https://marketingagent-production-14548650.up.railway.app";
+const DEFAULT_URL = "https://agent.infinitymediala.com";
+// Maestro's address before it moved to Renny's domain. Saved copies of it now go to the new one.
+const OLD_URL = "https://marketingagent-production-14548650.up.railway.app";
 const ADS_MANAGER = ["https://adsmanager.facebook.com/*", "https://business.facebook.com/adsmanager/*"];
 const FRESH_FOR = 5 * 60_000;
 
@@ -8,7 +10,8 @@ chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => 
 
 async function settings() {
   const saved = await chrome.storage.local.get(["key", "url"]);
-  return { key: saved.key || "", url: (saved.url || DEFAULT_URL).replace(/\/+$/, "") };
+  const url = (saved.url || DEFAULT_URL).replace(/\/+$/, "");
+  return { key: saved.key || "", url: url === OLD_URL ? DEFAULT_URL : url };
 }
 
 async function api(path, init = {}) {

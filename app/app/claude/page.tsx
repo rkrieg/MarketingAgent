@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { appUrl } from "@/lib/app-url";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -26,10 +27,7 @@ async function ClaudeBody() {
   const user = await currentUser();
   if (!user) return null;
 
-  const head = await headers();
-  const host = head.get("x-forwarded-host") ?? head.get("host") ?? "";
-  const proto = head.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  const url = `${proto}://${host}/api/mcp`;
+  const url = `${appUrl(await headers()) ?? ""}/api/mcp`;
 
   const keys: KeyItem[] = (await listKeys(user.id)).map((key) => ({
     id: key.id,

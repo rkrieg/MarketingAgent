@@ -47,6 +47,7 @@ app/globals.css              color tokens, glass and ambient light, the four fon
 app/app/page.tsx             signed-in home
 app/api/cron/brief/route.ts  morning job
 lib/auth.ts                  session cookie
+lib/app-url.ts               the address put in links (APP_URL in Railway: https://agent.infinitymediala.com)
 lib/periscope                sheet rows
 lib/meta                     read-only Graph calls, including the change history (changes.ts)
 lib/brief                    facts (all numbers, in code), judge (Claude), run, store, schema

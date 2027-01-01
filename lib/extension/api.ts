@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { appUrl } from "@/lib/app-url";
 import { loadBrief } from "@/lib/brief/load";
 import { loadRules, ruleClientId } from "@/lib/brief/rule-store";
 import { userForKey } from "@/lib/connector/keys";
@@ -27,11 +28,7 @@ export async function extensionUser(request: Request): Promise<ExtensionUser | R
 
 const voterFor = (user: ExtensionUser): Voter => ({ id: user.email, name: user.email, source: "extension" });
 
-function appUrlFrom(request: Request) {
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-  const proto = request.headers.get("x-forwarded-proto") ?? "https";
-  return host ? `${proto}://${host}` : null;
-}
+const appUrlFrom = (request: Request) => appUrl(request.headers);
 
 const isUuid = (id: unknown): id is string => typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id);
 const isMetaId = (id: unknown): id is string => typeof id === "string" && /^\d{5,25}$/.test(id);

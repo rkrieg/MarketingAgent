@@ -2,6 +2,7 @@
 
 import { headers, cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { appUrl } from "@/lib/app-url";
 import { createSession, sessionCookie } from "@/lib/auth";
 import { sendInviteEmail, sendPasswordResetEmail } from "@/lib/mail";
 import {
@@ -19,14 +20,11 @@ import {
 
 // Links in emails. A reset link must not follow a Host header someone sent, so the app's own address comes first.
 async function appOrigin() {
-  const configured = process.env.APP_URL?.trim().replace(/\/+$/, "");
+  const configured = appUrl();
   if (configured) return configured;
   const railway = process.env.RAILWAY_PUBLIC_DOMAIN?.trim();
   if (railway) return `https://${railway}`;
-  const headerStore = await headers();
-  const host = headerStore.get("x-forwarded-host") ?? headerStore.get("host");
-  const proto = headerStore.get("x-forwarded-proto") ?? "http";
-  return `${proto}://${host}`;
+  return appUrl(await headers()) ?? "";
 }
 
 async function setSession(email: string) {

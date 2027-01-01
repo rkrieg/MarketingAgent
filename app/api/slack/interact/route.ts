@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { appUrl } from "@/lib/app-url";
 import { callLine as line, findCall, saveVote, type RatedCall, type Verdict, type Voter } from "@/lib/learning/feedback";
 import { learnSoon } from "@/lib/learning/learn";
 import {
@@ -53,11 +54,7 @@ function lineAbove(blocks: Block[] | undefined, blockId: string) {
   return text ? text.replace(/^\*\d+\.\*\s*/, "").replaceAll("*", "") : "this call";
 }
 
-function appUrlFrom(request: Request) {
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-  const proto = request.headers.get("x-forwarded-proto") ?? "https";
-  return host ? `${proto}://${host}` : null;
-}
+const appUrlFrom = (request: Request) => appUrl(request.headers);
 
 async function record(
   briefId: string,

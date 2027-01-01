@@ -1,15 +1,12 @@
 import { createMcpHandler } from "@modelcontextprotocol/server";
+import { appUrl } from "@/lib/app-url";
 import { userForKey } from "@/lib/connector/keys";
 import { buildServer, type ConnectorUser } from "@/lib/connector/server";
 
 // The Maestro connector for Claude (remote MCP, stateless). Claude sends the person's key as "Authorization: Bearer <key>".
 // Keys are made on /app/claude.
 
-function appUrlFrom(request: Request | undefined) {
-  const host = request?.headers.get("x-forwarded-host") ?? request?.headers.get("host");
-  const proto = request?.headers.get("x-forwarded-proto") ?? "https";
-  return host ? `${proto}://${host}` : null;
-}
+const appUrlFrom = (request: Request | undefined) => appUrl(request?.headers);
 
 const handler = createMcpHandler(
   ({ authInfo, requestInfo }) => buildServer(authInfo?.extra?.user as ConnectorUser, appUrlFrom(requestInfo)),

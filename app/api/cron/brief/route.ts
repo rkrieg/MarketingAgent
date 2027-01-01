@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { appUrl } from "@/lib/app-url";
 import { runBrief } from "@/lib/brief/run";
 import { notifySlack } from "@/lib/slack/notify";
 
@@ -12,12 +13,8 @@ export async function GET(request: Request) {
     return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
   }
 
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-  const proto = request.headers.get("x-forwarded-proto") ?? "https";
-  const appUrl = host ? `${proto}://${host}` : undefined;
-
   try {
-    const result = await runBrief({ appUrl });
+    const result = await runBrief({ appUrl: appUrl(request.headers) ?? undefined });
     return NextResponse.json(result, { status: result.ok ? 200 : 500 });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
